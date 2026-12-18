@@ -5,7 +5,10 @@ import { AuthProvider } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { DashboardPage } from "./pages/DashboardPage";
+import { KnowledgeRepoPage } from "./pages/KnowledgeRepoPage";
 import { LoginPage } from "./pages/LoginPage";
+import { TenderDetailPage } from "./pages/TenderDetailPage";
+import { TendersPage } from "./pages/TendersPage";
 import { AIConfigPage } from "./pages/admin/AIConfigPage";
 import { AuditMonitoringPage } from "./pages/admin/AuditMonitoringPage";
 import { UsersPage } from "./pages/admin/UsersPage";
@@ -35,6 +38,9 @@ export const App: React.FC = () => {
               }
             >
               <Route index element={<DashboardPage />} />
+              <Route path="tenders" element={<TendersPage />} />
+              <Route path="tenders/:tenderId" element={<TenderDetailPage />} />
+              <Route path="knowledge" element={<KnowledgeRepoPage />} />
               <Route
                 path="admin/users"
                 element={

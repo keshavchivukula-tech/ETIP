@@ -12,6 +12,8 @@ from app.db.base import Base
 from app.modules.audit.models import AIUsageLog, AuditLog  # noqa: F401
 from app.modules.config.models import AIProvider, AITaskRoute, SystemConfig  # noqa: F401
 from app.modules.iam.models import Role, User, UserRole  # noqa: F401
+from app.modules.knowledge.models import KnowledgeFile, KnowledgeItem, ResourceProfile  # noqa: F401
+from app.modules.tenders.models import DocumentBlock, Tender, TenderDocument  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
