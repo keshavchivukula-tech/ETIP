@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
+from app.modules.analysis.service import AnalysisService
 from app.modules.audit.service import AuditService
 from app.modules.iam.dependencies import get_current_user, require_roles
 from app.modules.iam.rbac import RoleCode
@@ -23,6 +24,7 @@ from app.modules.tenders.schemas import (
     TenderUpdateRequest,
 )
 from app.modules.tenders.service import TenderService
+from app.modules.tenders.state_machine import TenderStatus
 from app.ports.auth import AuthenticatedUser
 from app.workers.celery_app import celery_app
 from app.workers.ingestion import process_tender_document_task
@@ -122,6 +124,8 @@ async def transition_tender(
     service = TenderService(db, settings)
     prev = await service.get_tender(tender_id)
     prev_status = prev.status
+    if payload.target_status == TenderStatus.PROPOSAL_DRAFTING:
+        await AnalysisService(db, settings).enforce_drafting_gate(tender_id)
     updated = await service.transition_status(tender_id, payload.target_status)
     await AuditService(db).record(
         actor_user_id=current_user.user_id,
@@ -163,6 +167,8 @@ async def upload_tender_documents(
         user_id=current_user.user_id,
         parent_doc_id=parent_doc_id,
     )
+    if doc_category in {DocCategory.CORRIGENDUM, DocCategory.ADDENDUM}:
+        await AnalysisService(db, settings).flag_revalidation_for_corrigendum(tender_id)
     await AuditService(db).record(
         actor_user_id=current_user.user_id,
         actor_roles=current_user.roles,

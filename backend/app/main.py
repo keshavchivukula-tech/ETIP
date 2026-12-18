@@ -15,10 +15,12 @@ from app.core.config import get_settings
 from app.core.exceptions import ETIPException
 from app.core.logging import configure_logging, correlation_id_ctx
 from app.db.session import AsyncSessionLocal
+from app.modules.analysis.router import analysis_router
 from app.modules.audit.router import audit_router
 from app.modules.config.router import config_router
 from app.modules.iam.router import auth_router, users_router
 from app.modules.knowledge.router import knowledge_router
+from app.modules.matching.router import matching_router
 from app.modules.tenders.router import jobs_router, tenders_router
 
 
@@ -117,6 +119,8 @@ def create_app() -> FastAPI:
     app.include_router(config_router, prefix=settings.API_V1_PREFIX)
     app.include_router(knowledge_router, prefix=settings.API_V1_PREFIX)
     app.include_router(tenders_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(analysis_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(matching_router, prefix=settings.API_V1_PREFIX)
     app.include_router(jobs_router, prefix=settings.API_V1_PREFIX)
 
     return app
