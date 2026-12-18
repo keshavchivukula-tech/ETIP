@@ -101,7 +101,7 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_healthy
-    command: celery -A app.workers.celery_app:celery_app worker --loglevel=info --concurrency=2
+    command: celery -A app.workers.celery_app:celery_app worker -Q celery,ingestion,ai_tasks,exports --loglevel=info --concurrency=2
 
   beat:
     build:
