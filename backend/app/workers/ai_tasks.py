@@ -23,6 +23,8 @@ from app.modules.matching.grounding import (
     wrap_untrusted_document_text,
 )
 from app.modules.matching.models import CapabilityMatch
+from app.modules.proposal.models import ProposalSection
+from app.modules.proposal.validator import validate_proposal_section_citations
 from app.modules.tenders.models import DocumentBlock, Tender, TenderDocument
 from app.ports.llm import LLMMessage
 from app.workers.celery_app import celery_app
@@ -474,3 +476,97 @@ def generate_brief_and_risks_task(tender_id_str: str, user_id_str: str) -> dict:
 @celery_app.task(name="app.workers.ai_tasks.run_capability_matching")
 def run_capability_matching_task(tender_id_str: str, user_id_str: str) -> dict:
     return asyncio.run(_run_capability_matching_async(tender_id_str, user_id_str))
+
+
+async def _draft_proposal_section_async(
+    tender_id_str: str, ver_id_str: str, sec_id_str: str, user_id_str: str
+) -> dict:
+    settings = get_settings()
+    tender_id = UUID(tender_id_str)
+    sec_id = UUID(sec_id_str)
+    user_id = UUID(user_id_str)
+    gateway = LLMGateway()
+
+    async with AsyncSessionLocal() as db:
+        tender = (await db.execute(select(Tender).where(Tender.id == tender_id))).scalar_one()
+        sec = (
+            await db.execute(select(ProposalSection).where(ProposalSection.id == sec_id))
+        ).scalar_one()
+        ai_policy = AIPolicy(tender.ai_policy)
+        route, provider_id, _ = await _resolve_route(
+            db, settings, TaskType.PROPOSAL_DRAFT, ai_policy
+        )
+
+        reqs = list(
+            (
+                await db.execute(
+                    select(TenderRequirement).where(
+                        TenderRequirement.tender_id == tender_id,
+                        TenderRequirement.verification_status != "REJECTED",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        kr_res = await KnowledgeService(db, settings).hybrid_search(
+            KnowledgeSearchRequest(query=f"{tender.title} {sec.section_title}", limit=6)
+        )
+        allowed_kr_ids = {str(h.knowledge_item_id) for h in kr_res.hits}
+        evidence_lines = "\n".join(
+            f"- [KR:{h.knowledge_item_id}] {h.title}: {h.excerpt}" for h in kr_res.hits
+        ) or "No matching Knowledge Repository items available."
+        req_lines = "\n".join(
+            f"- [REQ:{r.req_code}] ({r.category}): {r.title}" for r in reqs[:25]
+        )
+
+        system_prompt = (
+            "You are drafting an enterprise technical proposal section for Espirit Technologies Pvt. Ltd. "
+            "Use ONLY verified Espirit evidence below. NEVER invent clients, certifications, or experience. "
+            "Cite every factual claim inline as [KR:<id>]. If evidence is absent, state '[CLARIFICATION_REQUIRED]'."
+        )
+        user_prompt = (
+            f"Tender: {tender.tender_code} - {tender.title}\n"
+            f"Section: {sec.section_title}\n\n"
+            f"Requirements:\n{req_lines}\n\n"
+            f"Espirit Evidence:\n{evidence_lines}"
+        )
+        resp = await gateway.execute(
+            route=route,
+            ai_policy=ai_policy,
+            messages=[
+                LLMMessage(role="system", content=system_prompt),
+                LLMMessage(role="user", content=user_prompt),
+            ],
+        )
+        await AuditService(db).record_ai_usage(
+            tender_id=tender_id,
+            user_id=user_id,
+            task_type=TaskType.PROPOSAL_DRAFT.value,
+            provider_id=provider_id,
+            provider_name=resp.provider_name,
+            model_name=resp.model,
+            prompt_tokens=resp.prompt_tokens,
+            completion_tokens=resp.completion_tokens,
+            latency_ms=resp.latency_ms,
+            estimated_cost_usd=resp.estimated_cost_usd,
+        )
+
+        check = validate_proposal_section_citations(
+            content_md=resp.content, allowed_kr_ids=allowed_kr_ids
+        )
+        sec.content_md = resp.content
+        sec.grounding_status = check.grounding_status
+        sec.citations_json = [{"knowledge_item_id": k} for k in check.valid_kr_ids]
+        sec.review_status = "AI_SUGGESTED"
+        await db.commit()
+        return {"status": "COMPLETED", "grounding_status": check.grounding_status}
+
+
+@celery_app.task(name="app.workers.ai_tasks.draft_proposal_section")
+def draft_proposal_section_task(
+    tender_id_str: str, ver_id_str: str, sec_id_str: str, user_id_str: str
+) -> dict:
+    return asyncio.run(
+        _draft_proposal_section_async(tender_id_str, ver_id_str, sec_id_str, user_id_str)
+    )

@@ -7,6 +7,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { DashboardPage } from "./pages/DashboardPage";
 import { KnowledgeRepoPage } from "./pages/KnowledgeRepoPage";
 import { LoginPage } from "./pages/LoginPage";
+import { RateCardsPage } from "./pages/RateCardsPage";
 import { TenderDetailPage } from "./pages/TenderDetailPage";
 import { TendersPage } from "./pages/TendersPage";
 import { AIConfigPage } from "./pages/admin/AIConfigPage";
@@ -41,6 +42,14 @@ export const App: React.FC = () => {
               <Route path="tenders" element={<TendersPage />} />
               <Route path="tenders/:tenderId" element={<TenderDetailPage />} />
               <Route path="knowledge" element={<KnowledgeRepoPage />} />
+              <Route
+                path="rate-cards"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN", "COMMERCIAL_REVIEWER", "MGMT_APPROVER"]}>
+                    <RateCardsPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="admin/users"
                 element={
