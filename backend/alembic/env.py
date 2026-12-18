@@ -16,6 +16,7 @@ from app.modules.analysis.models import (  # noqa: F401
     TenderRequirement,
     TenderRisk,
 )
+from app.modules.approval.models import ApprovalRequest, ReviewComment  # noqa: F401
 from app.modules.audit.models import AIUsageLog, AuditLog  # noqa: F401
 from app.modules.commercial.models import (  # noqa: F401
     CommercialLineItem,
@@ -33,6 +34,7 @@ from app.modules.proposal.models import (  # noqa: F401
     ProposalSection,
     ProposalVersion,
 )
+from app.modules.submission.models import SubmissionPackage  # noqa: F401
 from app.modules.tenders.models import DocumentBlock, Tender, TenderDocument  # noqa: F401
 
 config = context.config
