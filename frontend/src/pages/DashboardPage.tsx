@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Activity, Bot, Shield, Users } from "lucide-react";
+import { Activity, Bot, FileText, FolderKanban, Shield, Users } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 
 export const DashboardPage: React.FC = () => {
@@ -11,11 +11,36 @@ export const DashboardPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Welcome, {user?.full_name}</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Phase 2 · Wave 1 Foundation active. Your role permissions are enforced across API and UI.
+          Phase 3 · Wave 2 active (Knowledge Repository, Tenders & Document Pipeline).
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
+        <Link
+          to="/tenders"
+          className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+            <FileText className="h-4 w-4 text-indigo-600" />
+            Tenders & Document Pipeline (Mod 2–4)
+          </div>
+          <p className="mt-2 text-xs text-slate-600">
+            Register opportunities, upload RFPs/corrigenda, and inspect page-level extracted blocks.
+          </p>
+        </Link>
+
+        <Link
+          to="/knowledge"
+          className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+            <FolderKanban className="h-4 w-4 text-indigo-600" />
+            Espirit Knowledge Repository (Mod 7)
+          </div>
+          <p className="mt-2 text-xs text-slate-600">
+            Manage capabilities, case studies, expiring certs, team skills, and run hybrid search.
+          </p>
+        </Link>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
             <Shield className="h-4 w-4 text-indigo-600" />

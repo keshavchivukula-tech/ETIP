@@ -54,17 +54,14 @@ export const Layout: React.FC = () => {
             <LayoutDashboard className="h-4 w-4" />
             Dashboard
           </NavLink>
-          <div className="px-3 pt-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Upcoming Waves
-          </div>
-          <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400">
+          <NavLink to="/tenders" className={navLinkClass}>
             <FileText className="h-4 w-4" />
-            Tenders (Wave 2)
-          </div>
-          <div className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400">
+            Tenders
+          </NavLink>
+          <NavLink to="/knowledge" className={navLinkClass}>
             <FolderKanban className="h-4 w-4" />
-            Knowledge Repo (Wave 2)
-          </div>
+            Knowledge Repository
+          </NavLink>
 
           {(hasRole("ADMIN") || hasRole("MGMT_APPROVER")) && (
             <>
