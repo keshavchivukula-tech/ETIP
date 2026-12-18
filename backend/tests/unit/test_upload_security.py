@@ -20,7 +20,9 @@ class TestUploadSecurity(unittest.TestCase):
         self.assertEqual(pdf_files[0].extension, ".pdf")
         self.assertEqual(len(pdf_files[0].sha256_hash), 64)
 
-        txt_files = safe_unpack_upload("notes.txt", b"Mandatory requirement 1", max_bytes=1024 * 1024)
+        txt_files = safe_unpack_upload(
+            "notes.txt", b"Mandatory requirement 1", max_bytes=1024 * 1024
+        )
         self.assertEqual(txt_files[0].filename, "notes.txt")
 
     def test_spoofed_exe_renamed_to_pdf_rejected(self) -> None:

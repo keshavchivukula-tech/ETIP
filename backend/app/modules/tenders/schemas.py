@@ -2,7 +2,6 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -41,25 +40,25 @@ class TenderCreateRequest(BaseModel):
     client_sector: str = Field(default="", max_length=120)
     solicitation_type: SolicitationType = SolicitationType.RFP
     ai_policy: AIPolicy = AIPolicy.LOCAL_ONLY
-    submission_deadline: Optional[datetime] = None
-    clarification_deadline: Optional[datetime] = None
+    submission_deadline: datetime | None = None
+    clarification_deadline: datetime | None = None
     currency: str = Field(default="INR", min_length=3, max_length=3)
     pricing_model: PricingModel = PricingModel.FIXED_PRICE
-    assigned_tm_id: Optional[UUID] = None
+    assigned_tm_id: UUID | None = None
     estimated_value_band: str = Field(default="", max_length=64)
 
 
 class TenderUpdateRequest(BaseModel):
-    title: Optional[str] = Field(default=None, min_length=3, max_length=255)
-    client_name: Optional[str] = Field(default=None, min_length=2, max_length=200)
-    client_sector: Optional[str] = None
-    ai_policy: Optional[AIPolicy] = None
-    submission_deadline: Optional[datetime] = None
-    clarification_deadline: Optional[datetime] = None
-    currency: Optional[str] = Field(default=None, min_length=3, max_length=3)
-    pricing_model: Optional[PricingModel] = None
-    assigned_tm_id: Optional[UUID] = None
-    estimated_value_band: Optional[str] = None
+    title: str | None = Field(default=None, min_length=3, max_length=255)
+    client_name: str | None = Field(default=None, min_length=2, max_length=200)
+    client_sector: str | None = None
+    ai_policy: AIPolicy | None = None
+    submission_deadline: datetime | None = None
+    clarification_deadline: datetime | None = None
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    pricing_model: PricingModel | None = None
+    assigned_tm_id: UUID | None = None
+    estimated_value_band: str | None = None
 
 
 class TenderTransitionRequest(BaseModel):
@@ -76,11 +75,11 @@ class TenderDocumentResponse(BaseModel):
     sha256_hash: str
     doc_category: str
     version_no: int
-    parent_doc_id: Optional[UUID]
+    parent_doc_id: UUID | None
     parse_status: str
     page_count: int
     ocr_pages_count: int
-    parse_error: Optional[str] = None
+    parse_error: str | None = None
     created_at: datetime
 
 
@@ -93,20 +92,20 @@ class TenderResponse(BaseModel):
     solicitation_type: str
     status: str
     ai_policy: str
-    submission_deadline: Optional[datetime]
-    clarification_deadline: Optional[datetime]
+    submission_deadline: datetime | None
+    clarification_deadline: datetime | None
     currency: str
     pricing_model: str
-    assigned_tm_id: Optional[UUID]
+    assigned_tm_id: UUID | None
     estimated_value_band: str
-    documents: List[TenderDocumentResponse]
+    documents: list[TenderDocumentResponse]
     created_at: datetime
     updated_at: datetime
 
 
 class DocumentBlockResponse(BaseModel):
     id: UUID
-    page_number: Optional[int]
+    page_number: int | None
     section_path: str
     block_order: int
     block_type: str
@@ -119,12 +118,12 @@ class DocumentPageResponse(BaseModel):
     filename: str
     page_number: int
     total_pages: int
-    blocks: List[DocumentBlockResponse]
-    image_base64: Optional[str] = None
+    blocks: list[DocumentBlockResponse]
+    image_base64: str | None = None
 
 
 class JobStatusResponse(BaseModel):
     job_id: str
     status: str
-    result: Optional[dict] = None
-    error: Optional[str] = None
+    result: dict | None = None
+    error: str | None = None

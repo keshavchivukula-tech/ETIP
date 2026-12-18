@@ -1,6 +1,6 @@
 """Provider-agnostic embedding port definitions."""
 
-from typing import List, Protocol
+from typing import Protocol
 
 
 class EmbeddingProvider(Protocol):
@@ -9,4 +9,4 @@ class EmbeddingProvider(Protocol):
     is_local: bool
     dimension: int
 
-    async def embed_texts(self, texts: List[str], model: str) -> List[List[float]]: ...
+    async def embed_texts(self, texts: list[str], model: str) -> list[list[float]]: ...

@@ -1,6 +1,5 @@
 """FastAPI routers for Modules 2, 3, and 4: Tenders, Document Pipeline & Job Status."""
 
-from typing import List, Optional
 from uuid import UUID
 
 from celery.result import AsyncResult
@@ -33,13 +32,13 @@ tenders_router = APIRouter(prefix="/tenders", tags=["Tenders & Documents"])
 jobs_router = APIRouter(prefix="/jobs", tags=["Background Jobs"])
 
 
-@tenders_router.get("", response_model=List[TenderResponse])
+@tenders_router.get("", response_model=list[TenderResponse])
 async def list_tenders(
-    status: Optional[str] = None,
+    status: str | None = None,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[TenderResponse]:
+) -> list[TenderResponse]:
     rows = await TenderService(db, settings).list_tenders(status=status)
     return [TenderService.to_tender_response(t) for t in rows]
 
@@ -143,20 +142,20 @@ async def transition_tender(
 
 
 @tenders_router.post(
-    "/{tender_id}/documents", response_model=List[TenderDocumentResponse], status_code=202
+    "/{tender_id}/documents", response_model=list[TenderDocumentResponse], status_code=202
 )
 async def upload_tender_documents(
     tender_id: UUID,
     request: Request,
     file: UploadFile = File(...),
     doc_category: DocCategory = Form(default=DocCategory.MAIN_RFP),
-    parent_doc_id: Optional[UUID] = Form(default=None),
+    parent_doc_id: UUID | None = Form(default=None),
     current_user: AuthenticatedUser = Depends(
         require_roles(RoleCode.ADMIN, RoleCode.TENDER_MANAGER)
     ),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[TenderDocumentResponse]:
+) -> list[TenderDocumentResponse]:
     raw_bytes = await file.read()
     docs = await TenderService(db, settings).upload_documents(
         tender_id=tender_id,
@@ -187,13 +186,13 @@ async def upload_tender_documents(
     return [TenderService.to_doc_response(d) for d in docs]
 
 
-@tenders_router.get("/{tender_id}/documents", response_model=List[TenderDocumentResponse])
+@tenders_router.get("/{tender_id}/documents", response_model=list[TenderDocumentResponse])
 async def list_tender_documents(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[TenderDocumentResponse]:
+) -> list[TenderDocumentResponse]:
     tender = await TenderService(db, settings).get_tender(tender_id)
     return [TenderService.to_doc_response(d) for d in (tender.documents or [])]
 

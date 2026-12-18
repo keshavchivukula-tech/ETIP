@@ -1,6 +1,5 @@
 """FastAPI routers for Modules 1 & 15: Dashboard, Outcomes, and History Reporting."""
 
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -42,9 +41,7 @@ async def record_tender_outcome(
     ),
     db: AsyncSession = Depends(get_db),
 ) -> TenderResponse:
-    updated = await ReportingService(db).record_outcome(
-        tender_id, payload, current_user.user_id
-    )
+    updated = await ReportingService(db).record_outcome(tender_id, payload, current_user.user_id)
     await AuditService(db).record(
         actor_user_id=current_user.user_id,
         actor_roles=current_user.roles,
@@ -64,9 +61,9 @@ async def record_tender_outcome(
 
 @reporting_router.get("/reports/tender-history", response_model=TenderHistoryResponse)
 async def list_tender_history(
-    client: Optional[str] = None,
-    outcome: Optional[str] = None,
-    status: Optional[str] = None,
+    client: str | None = None,
+    outcome: str | None = None,
+    status: str | None = None,
     _: AuthenticatedUser = Depends(
         require_roles(RoleCode.ADMIN, RoleCode.TENDER_MANAGER, RoleCode.MGMT_APPROVER)
     ),

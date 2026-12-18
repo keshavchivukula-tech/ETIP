@@ -1,11 +1,12 @@
 """Service layer for Module 7: Knowledge Repository CRUD, file storage & hybrid search."""
 
+import logging
 import uuid
 from datetime import date, timedelta
-from typing import List, Optional
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.embeddings.providers import OllamaEmbeddingAdapter, OpenAIEmbeddingAdapter
@@ -14,7 +15,7 @@ from app.adapters.storage.security_upload import safe_unpack_upload
 from app.adapters.vector.qdrant_store import QdrantVectorStore
 from app.core.config import Settings
 from app.core.crypto import SecretCipher
-from app.core.exceptions import ResourceNotFoundError, ValidationError
+from app.core.exceptions import ResourceNotFoundError
 from app.modules.config.models import AIProvider, AITaskRoute
 from app.modules.config.schemas import ProviderType, TaskType
 from app.modules.knowledge.filters import (
@@ -36,6 +37,7 @@ from app.modules.knowledge.schemas import (
 from app.ports.embeddings import EmbeddingProvider
 
 KNOWLEDGE_COLLECTION = "knowledge_chunks"
+logger = logging.getLogger(__name__)
 
 
 class KnowledgeService:
@@ -82,11 +84,11 @@ class KnowledgeService:
     async def list_items(
         self,
         *,
-        item_type: Optional[str] = None,
-        status: Optional[str] = "ACTIVE",
-        q: Optional[str] = None,
-    ) -> List[KnowledgeItem]:
-        conditions = []
+        item_type: str | None = None,
+        status: str | None = "ACTIVE",
+        q: str | None = None,
+    ) -> list[KnowledgeItem]:
+        conditions: list[Any] = []
         if item_type:
             conditions.append(KnowledgeItem.item_type == item_type)
         if status:
@@ -96,8 +98,10 @@ class KnowledgeService:
             conditions.append(
                 or_(KnowledgeItem.title.ilike(like_term), KnowledgeItem.summary.ilike(like_term))
             )
-        where_clause = and_(*conditions) if conditions else True
-        stmt = select(KnowledgeItem).where(where_clause).order_by(KnowledgeItem.updated_at.desc())
+        stmt = select(KnowledgeItem)
+        if conditions:
+            stmt = stmt.where(*conditions)
+        stmt = stmt.order_by(KnowledgeItem.updated_at.desc())
         return list((await self._db.execute(stmt)).scalars().all())
 
     async def get_item(self, item_id: UUID) -> KnowledgeItem:
@@ -108,7 +112,9 @@ class KnowledgeService:
             raise ResourceNotFoundError("KnowledgeItem", item_id)
         return row
 
-    async def create_item(self, payload: KnowledgeItemCreateRequest, user_id: UUID) -> KnowledgeItem:
+    async def create_item(
+        self, payload: KnowledgeItemCreateRequest, user_id: UUID
+    ) -> KnowledgeItem:
         item = KnowledgeItem(
             item_type=payload.item_type.value,
             title=payload.title.strip(),
@@ -128,7 +134,9 @@ class KnowledgeService:
         await self._db.refresh(item)
         return item
 
-    async def update_item(self, item_id: UUID, payload: KnowledgeItemUpdateRequest) -> KnowledgeItem:
+    async def update_item(
+        self, item_id: UUID, payload: KnowledgeItemUpdateRequest
+    ) -> KnowledgeItem:
         item = await self.get_item(item_id)
         if payload.title is not None:
             item.title = payload.title.strip()
@@ -159,13 +167,13 @@ class KnowledgeService:
         filename: str,
         mime_type: str,
         raw_bytes: bytes,
-    ) -> List[KnowledgeFile]:
+    ) -> list[KnowledgeFile]:
         await self.get_item(item_id)
         max_bytes = self._settings.MAX_UPLOAD_MB * 1024 * 1024
         unpacked = safe_unpack_upload(filename, raw_bytes, max_bytes=max_bytes)
         storage = S3MinIOBlobStorage(self._settings)
 
-        saved: List[KnowledgeFile] = []
+        saved: list[KnowledgeFile] = []
         for entry in unpacked:
             file_id = uuid.uuid4()
             key = f"knowledge/{item_id}/{file_id}_{entry.filename}"
@@ -185,7 +193,7 @@ class KnowledgeService:
         await self._db.flush()
         return saved
 
-    async def list_expiring_items(self, within_days: int = 60) -> List[KnowledgeItem]:
+    async def list_expiring_items(self, within_days: int = 60) -> list[KnowledgeItem]:
         cutoff = date.today() + timedelta(days=within_days)
         stmt = (
             select(KnowledgeItem)
@@ -198,7 +206,7 @@ class KnowledgeService:
         )
         return list((await self._db.execute(stmt)).scalars().all())
 
-    async def list_resources(self, skill: Optional[str] = None) -> List[ResourceProfile]:
+    async def list_resources(self, skill: str | None = None) -> list[ResourceProfile]:
         stmt = select(ResourceProfile).order_by(ResourceProfile.display_name.asc())
         rows = list((await self._db.execute(stmt)).scalars().all())
         if skill:
@@ -234,7 +242,7 @@ class KnowledgeService:
                 or_(KnowledgeItem.valid_until.is_(None), KnowledgeItem.valid_until >= date.today())
             )
         eligible_items = list(
-            (await self._db.execute(select(KnowledgeItem).where(and_(*conditions)))).scalars().all()
+            (await self._db.execute(select(KnowledgeItem).where(*conditions))).scalars().all()
         )
         if not eligible_items:
             return KnowledgeSearchResponse(mode="HYBRID_VECTOR", hits=[])
@@ -248,7 +256,9 @@ class KnowledgeService:
                 qdrant = QdrantVectorStore(self._settings.QDRANT_URL, self._settings.QDRANT_API_KEY)
                 qfilter = build_qdrant_knowledge_filter(
                     eligible_item_ids=list(item_map.keys()),
-                    item_types=[t.value for t in payload.item_types] if payload.item_types else None,
+                    item_types=[t.value for t in payload.item_types]
+                    if payload.item_types
+                    else None,
                 )
                 vector_hits = await qdrant.search(
                     collection=KNOWLEDGE_COLLECTION,
@@ -257,7 +267,7 @@ class KnowledgeService:
                     limit=payload.limit,
                 )
                 if vector_hits:
-                    hits: List[KnowledgeSearchHit] = []
+                    hits: list[KnowledgeSearchHit] = []
                     for hit in vector_hits:
                         kid = str(hit.payload.get("knowledge_item_id", ""))
                         item = item_map.get(kid)
@@ -277,14 +287,16 @@ class KnowledgeService:
                             )
                         )
                     return KnowledgeSearchResponse(mode="HYBRID_VECTOR", hits=hits)
-            except Exception:
-                # Fall back to deterministic PostgreSQL keyword matching when vector index is offline
-                pass
+            except Exception as vec_exc:
+                # Fall back to deterministic PG keyword match when vector index is offline
+                logger.warning("Qdrant search failed; using keyword fallback: %s", vec_exc)
 
         terms = [t.lower() for t in payload.query.split() if len(t) > 1]
-        scored: List[tuple[float, KnowledgeItem]] = []
+        scored: list[tuple[float, KnowledgeItem]] = []
         for item in eligible_items:
-            haystack = f"{item.title} {item.summary} {' '.join(item.domain_tags)} {' '.join(item.tech_tags)}".lower()
+            haystack = " ".join(
+                [item.title, item.summary, *item.domain_tags, *item.tech_tags]
+            ).lower()
             matches = sum(1 for t in terms if t in haystack)
             if matches > 0:
                 scored.append((round(matches / max(1, len(terms)), 4), item))
@@ -304,7 +316,7 @@ class KnowledgeService:
             ],
         )
 
-    async def _resolve_embedding_provider(self) -> tuple[Optional[EmbeddingProvider], str]:
+    async def _resolve_embedding_provider(self) -> tuple[EmbeddingProvider | None, str]:
         route = (
             await self._db.execute(
                 select(AITaskRoute).where(AITaskRoute.task_type == TaskType.EMBEDDING.value)

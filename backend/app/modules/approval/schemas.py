@@ -1,7 +1,6 @@
 """Pydantic schemas for Module 13: Proposal Review & Approval."""
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -10,8 +9,8 @@ from app.modules.approval.workflow import ApprovalStatus
 
 
 class ApprovalSubmitRequest(BaseModel):
-    proposal_version_id: Optional[UUID] = None
-    commercial_snapshot_id: Optional[UUID] = None
+    proposal_version_id: UUID | None = None
+    commercial_snapshot_id: UUID | None = None
 
 
 class ApprovalDecisionRequest(BaseModel):
@@ -23,12 +22,12 @@ class ApprovalRequestResponse(BaseModel):
     id: UUID
     tender_id: UUID
     stage: str
-    proposal_version_id: Optional[UUID]
-    commercial_snapshot_id: Optional[UUID]
+    proposal_version_id: UUID | None
+    commercial_snapshot_id: UUID | None
     status: str
     assigned_role: str
-    decided_by: Optional[UUID]
-    decided_at: Optional[datetime]
+    decided_by: UUID | None
+    decided_at: datetime | None
     comments: str
     updated_at: datetime
 

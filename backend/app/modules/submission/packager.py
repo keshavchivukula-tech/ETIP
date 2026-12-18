@@ -5,8 +5,8 @@ import io
 import json
 import zipfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Dict, List
+from datetime import UTC, datetime
+from typing import Any
 
 from app.core.exceptions import PolicyViolationError
 
@@ -20,7 +20,7 @@ class ChecklistItem:
     notes: str = ""
 
 
-DEFAULT_SUBMISSION_CHECKLIST: List[Dict[str, Any]] = [
+DEFAULT_SUBMISSION_CHECKLIST: list[dict[str, Any]] = [
     {
         "code": "TECH_PROPOSAL",
         "label": "Final Approved Technical Proposal (.docx/.pdf)",
@@ -55,14 +55,14 @@ DEFAULT_SUBMISSION_CHECKLIST: List[Dict[str, Any]] = [
 def validate_submission_readiness(
     *,
     tender_status: str,
-    checklist: List[Dict[str, Any]],
+    checklist: list[dict[str, Any]],
 ) -> None:
     """Block final submission bundle build unless tender is APPROVED and required items checked."""
     if tender_status not in {"APPROVED", "SUBMITTED"}:
         raise PolicyViolationError(
             code="TENDER_NOT_APPROVED",
             message=(
-                f"Cannot compile final submission package while tender status is '{tender_status}'. "
+                f"Cannot compile submission package while tender status is '{tender_status}'. "
                 "Management Final Approval is required first."
             ),
         )
@@ -85,11 +85,11 @@ def build_submission_zip(
     tender_title: str,
     client_name: str,
     version_no: int,
-    files: Dict[str, bytes],
-    approvals_summary: List[Dict[str, Any]],
-) -> tuple[bytes, Dict[str, Any]]:
+    files: dict[str, bytes],
+    approvals_summary: list[dict[str, Any]],
+) -> tuple[bytes, dict[str, Any]]:
     """Build a deterministic ZIP submission bundle with SHA-256 manifest.json."""
-    file_entries: List[Dict[str, Any]] = []
+    file_entries: list[dict[str, Any]] = []
     for filename, data in sorted(files.items()):
         file_entries.append(
             {
@@ -99,12 +99,12 @@ def build_submission_zip(
             }
         )
 
-    manifest: Dict[str, Any] = {
+    manifest: dict[str, Any] = {
         "tender_code": tender_code,
         "tender_title": tender_title,
         "client_name": client_name,
         "package_version": version_no,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "auto_submit_disabled": True,
         "approvals": approvals_summary,
         "artifacts": file_entries,

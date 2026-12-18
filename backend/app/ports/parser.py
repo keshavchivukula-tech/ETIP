@@ -1,12 +1,12 @@
 """Document parsing port definitions."""
 
 from dataclasses import dataclass
-from typing import List, Optional, Protocol
+from typing import Protocol
 
 
 @dataclass(frozen=True)
 class ExtractedBlock:
-    page_number: Optional[int]
+    page_number: int | None
     section_path: str
     block_order: int
     block_type: str  # "heading" | "paragraph" | "table" | "list"
@@ -18,7 +18,7 @@ class ExtractedBlock:
 class ParsedDocument:
     page_count: int
     ocr_pages_count: int
-    blocks: List[ExtractedBlock]
+    blocks: list[ExtractedBlock]
 
 
 class DocumentParser(Protocol):

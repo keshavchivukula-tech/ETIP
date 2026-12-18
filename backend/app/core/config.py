@@ -1,7 +1,6 @@
 """Application settings loaded strictly from environment variables."""
 
 from functools import lru_cache
-from typing import List
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,10 +20,10 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     APP_NAME: str = "ETIP"
     API_V1_PREFIX: str = "/api/v1"
-    CORS_ORIGINS: List[str] = ["http://localhost:5173", "http://localhost:3000"]
+    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
-    # Security & Cryptography
-    JWT_SECRET_KEY: str = "dev-insecure-change-me-in-production-32bytes"
+    # Security & Cryptography (must be provided via .env / environment variables)
+    JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -47,8 +46,8 @@ class Settings(BaseSettings):
     # S3 / MinIO
     S3_ENDPOINT_URL: str = "http://localhost:9000"
     S3_BUCKET_NAME: str = "etip-storage"
-    S3_ACCESS_KEY: str = "etipminio"
-    S3_SECRET_KEY: str = "etipminio_secret_dev"
+    S3_ACCESS_KEY: str = ""
+    S3_SECRET_KEY: str = ""
 
     # AI Defaults
     OLLAMA_BASE_URL: str = "http://localhost:11434"
@@ -62,7 +61,7 @@ class Settings(BaseSettings):
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
-    def parse_cors(cls, value: object) -> List[str]:
+    def parse_cors(cls, value: object) -> list[str]:
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         if isinstance(value, list):

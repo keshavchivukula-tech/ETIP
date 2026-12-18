@@ -6,7 +6,6 @@ import os
 import re
 import zipfile
 from dataclasses import dataclass
-from typing import List, Tuple
 
 from app.core.exceptions import ValidationError
 
@@ -40,7 +39,7 @@ def sanitize_filename(filename: str) -> str:
     return cleaned[:180]
 
 
-def validate_magic_bytes(filename: str, data: bytes, max_bytes: int) -> Tuple[str, str]:
+def validate_magic_bytes(filename: str, data: bytes, max_bytes: int) -> tuple[str, str]:
     """Validate extension, size, and binary magic header; return (sanitized_name, ext)."""
     safe_name = sanitize_filename(filename)
     _, ext = os.path.splitext(safe_name.lower())
@@ -72,8 +71,8 @@ def compute_sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def safe_unpack_upload(filename: str, data: bytes, max_bytes: int) -> List[ExtractedUploadFile]:
-    """Validate an uploaded file; safely unpack ZIP archives defending against Zip-Slip & Zip-Bombs."""
+def safe_unpack_upload(filename: str, data: bytes, max_bytes: int) -> list[ExtractedUploadFile]:
+    """Validate upload and safely unpack ZIPs (defends against Zip-Slip & Zip-Bombs)."""
     safe_name, ext = validate_magic_bytes(filename, data, max_bytes)
     if ext != ".zip":
         return [
@@ -85,7 +84,7 @@ def safe_unpack_upload(filename: str, data: bytes, max_bytes: int) -> List[Extra
             )
         ]
 
-    extracted: List[ExtractedUploadFile] = []
+    extracted: list[ExtractedUploadFile] = []
     total_uncompressed = 0
     try:
         with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
@@ -114,7 +113,9 @@ def safe_unpack_upload(filename: str, data: bytes, max_bytes: int) -> List[Extra
                     raise ValidationError(
                         f"ZIP entry '{member.filename}' exceeds single-file size limit."
                     )
-                inner_name, inner_ext = validate_magic_bytes(member.filename, inner_bytes, max_bytes)
+                inner_name, inner_ext = validate_magic_bytes(
+                    member.filename, inner_bytes, max_bytes
+                )
                 if inner_ext == ".zip":
                     raise ValidationError("Nested ZIP archives are not permitted.")
                 extracted.append(

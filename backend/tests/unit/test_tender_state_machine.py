@@ -25,7 +25,12 @@ class TestTenderStateMachine(unittest.TestCase):
             validate_transition(TenderStatus.INTAKE, TenderStatus.PROPOSAL_DRAFTING)
 
     def test_terminal_states_disallow_transitions(self) -> None:
-        for terminal in (TenderStatus.NO_BID, TenderStatus.WON, TenderStatus.LOST, TenderStatus.CANCELLED):
+        for terminal in (
+            TenderStatus.NO_BID,
+            TenderStatus.WON,
+            TenderStatus.LOST,
+            TenderStatus.CANCELLED,
+        ):
             with self.assertRaises(ConflictError):
                 validate_transition(terminal, TenderStatus.PROPOSAL_DRAFTING)
 

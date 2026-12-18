@@ -60,7 +60,7 @@ class TestDeterministicPricingEngine(unittest.TestCase):
         self.assertFalse(res.below_margin_threshold)
 
     def test_margin_threshold_boundary(self) -> None:
-        # cost = 800.01, sell = 1000.00 => margin = 199.99 / 1000 = 20.00% vs 800.05 => 19.995% -> 20.00%
+        # cost = 801.00, sell = 1000.00 => margin = 19.90% < 20.00%
         low_items = [
             EffortPricingInput("w1", "Task", Decimal("10"), Decimal("80.10"), Decimal("100.00"))
         ]
@@ -84,7 +84,9 @@ class TestDeterministicPricingEngine(unittest.TestCase):
 
         with self.assertRaises(ValidationError):
             calculate_commercial_snapshot(
-                items=[EffortPricingInput("w1", "Bad", Decimal("-5"), Decimal("10"), Decimal("20"))],
+                items=[
+                    EffortPricingInput("w1", "Bad", Decimal("-5"), Decimal("10"), Decimal("20"))
+                ],
                 pricing_model="FIXED_PRICE",
                 currency="INR",
             )

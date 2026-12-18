@@ -1,7 +1,7 @@
 """Role definitions and fine-grained permission matrix for ETIP RBAC."""
 
+from collections.abc import Iterable
 from enum import Enum
-from typing import Dict, FrozenSet, Iterable, Set
 
 
 class RoleCode(str, Enum):
@@ -55,17 +55,27 @@ class Permission(str, Enum):
     SUBMISSION_EXPORT = "submission:export"
 
 
-ROLE_DEFINITIONS: Dict[RoleCode, str] = {
+ROLE_DEFINITIONS: dict[RoleCode, str] = {
     RoleCode.ADMIN: "System & AI configuration, user management, and audit oversight",
-    RoleCode.TENDER_MANAGER: "End-to-end tender lifecycle, document intake, compliance, and package export",
-    RoleCode.TECH_REVIEWER: "Technical requirement verification, capability matching, and technical proposal review",
-    RoleCode.DELIVERY_PM: "Delivery risk review, team skills/case studies, and rate-blind WBS effort estimation",
-    RoleCode.COMMERCIAL_REVIEWER: "Rate cards, deterministic commercial pricing, tax/margin review, and commercial sign-off",
-    RoleCode.MGMT_APPROVER: "Bid/No-Bid gate decisions, hard-gate exceptions, final approval, and audit oversight",
+    RoleCode.TENDER_MANAGER: (
+        "End-to-end tender lifecycle, document intake, compliance, and package export"
+    ),
+    RoleCode.TECH_REVIEWER: (
+        "Technical requirement verification, capability matching, and technical proposal review"
+    ),
+    RoleCode.DELIVERY_PM: (
+        "Delivery risk review, team skills/case studies, and rate-blind WBS effort estimation"
+    ),
+    RoleCode.COMMERCIAL_REVIEWER: (
+        "Rate cards, deterministic commercial pricing, tax/margin review, and commercial sign-off"
+    ),
+    RoleCode.MGMT_APPROVER: (
+        "Bid/No-Bid gate decisions, hard-gate exceptions, final approval, and audit oversight"
+    ),
 }
 
 
-ROLE_PERMISSIONS: Dict[RoleCode, FrozenSet[Permission]] = {
+ROLE_PERMISSIONS: dict[RoleCode, frozenset[Permission]] = {
     RoleCode.ADMIN: frozenset(
         {
             Permission.USERS_MANAGE,
@@ -149,9 +159,9 @@ ROLE_PERMISSIONS: Dict[RoleCode, FrozenSet[Permission]] = {
 }
 
 
-def resolve_permissions(roles: Iterable[str]) -> Set[Permission]:
+def resolve_permissions(roles: Iterable[str]) -> set[Permission]:
     """Compute the union of permissions granted to a user's assigned role codes."""
-    granted: Set[Permission] = set()
+    granted: set[Permission] = set()
     for role_str in roles:
         try:
             role_enum = RoleCode(role_str)

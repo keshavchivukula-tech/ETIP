@@ -4,8 +4,7 @@ import copy
 import csv
 import io
 import uuid
-from datetime import datetime, timezone
-from typing import Dict
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -89,7 +88,7 @@ class SubmissionService:
         )
 
         # Gather approved artifacts
-        files: Dict[str, bytes] = {}
+        files: dict[str, bytes] = {}
         prop_svc = ProposalService(self._db)
 
         compliance_items = await prop_svc.list_compliance_matrix(tender_id)
@@ -135,7 +134,15 @@ class SubmissionService:
             csv_buf = io.StringIO()
             writer = csv.writer(csv_buf)
             writer.writerow(
-                ["Tender Code", "Pricing Model", "Currency", "Total Hours", "Net Price", "Tax", "Total Bid Value"]
+                [
+                    "Tender Code",
+                    "Pricing Model",
+                    "Currency",
+                    "Total Hours",
+                    "Net Price",
+                    "Tax",
+                    "Total Bid Value",
+                ]
             )
             writer.writerow(
                 [
@@ -227,7 +234,7 @@ class SubmissionService:
             )
         pkg.submission_channel = payload.submission_channel.strip()
         pkg.acknowledgement_ref = payload.acknowledgement_ref.strip()
-        pkg.submitted_at = payload.submitted_at or datetime.now(timezone.utc)
+        pkg.submitted_at = payload.submitted_at or datetime.now(UTC)
         pkg.submitted_by = user_id
 
         if tender.status == TenderStatus.APPROVED.value:

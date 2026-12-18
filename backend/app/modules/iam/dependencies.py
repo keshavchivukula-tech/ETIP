@@ -1,6 +1,7 @@
 """FastAPI dependencies for authentication, Redis token revocation, and RBAC enforcement."""
 
-from typing import Callable, Optional
+from collections.abc import Callable, Coroutine
+from typing import Any
 from uuid import UUID
 
 from fastapi import Depends, Request
@@ -28,15 +29,15 @@ def get_auth_provider(settings: Settings = Depends(get_settings)) -> LocalJWTAut
     )
 
 
-async def get_redis(request: Request) -> Optional[Redis]:
+async def get_redis(request: Request) -> Redis | None:
     return getattr(request.app.state, "redis", None)
 
 
 async def get_current_user(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     auth_provider: LocalJWTAuthProvider = Depends(get_auth_provider),
     db: AsyncSession = Depends(get_db),
-    redis: Optional[Redis] = Depends(get_redis),
+    redis: Redis | None = Depends(get_redis),
 ) -> AuthenticatedUser:
     """Validate Bearer JWT, check Redis blacklist, and return active user claims."""
     if not credentials or credentials.scheme.lower() != "bearer":
@@ -64,22 +65,24 @@ async def get_current_user(
     )
 
 
-def require_roles(*allowed_roles: RoleCode) -> Callable[..., AuthenticatedUser]:
+def require_roles(
+    *allowed_roles: RoleCode,
+) -> Callable[..., Coroutine[Any, Any, AuthenticatedUser]]:
     """Dependency requiring the authenticated user to hold at least one allowed role."""
 
     async def _dependency(
         current_user: AuthenticatedUser = Depends(get_current_user),
     ) -> AuthenticatedUser:
         if not has_any_role(current_user.roles, allowed_roles):
-            raise AuthorizationError(
-                f"Requires one of roles: {[r.value for r in allowed_roles]}"
-            )
+            raise AuthorizationError(f"Requires one of roles: {[r.value for r in allowed_roles]}")
         return current_user
 
     return _dependency
 
 
-def require_permission(permission: Permission) -> Callable[..., AuthenticatedUser]:
+def require_permission(
+    permission: Permission,
+) -> Callable[..., Coroutine[Any, Any, AuthenticatedUser]]:
     """Dependency requiring the authenticated user's roles to grant the specified permission."""
 
     async def _dependency(

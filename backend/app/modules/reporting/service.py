@@ -2,12 +2,12 @@
 
 import csv
 import io
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ResourceNotFoundError
@@ -46,11 +46,11 @@ class ReportingService:
         tenders = list((await self._db.execute(select(Tender))).scalars().all())
         tender_map = {t.id: t for t in tenders}
 
-        by_stage: Dict[str, int] = {}
-        active_tenders: List[Tender] = []
-        now = datetime.now(timezone.utc)
+        by_stage: dict[str, int] = {}
+        active_tenders: list[Tender] = []
+        now = datetime.now(UTC)
         seven_days = now + timedelta(days=7)
-        deadlines: List[UpcomingDeadlineItem] = []
+        deadlines: list[UpcomingDeadlineItem] = []
 
         for t in tenders:
             by_stage[t.status] = by_stage.get(t.status, 0) + 1
@@ -120,7 +120,7 @@ class ReportingService:
         )
 
         # Commercial aggregate visibility check (never expose to Tech Reviewer / Delivery PM)
-        pipeline_total_str: Optional[str] = None
+        pipeline_total_str: str | None = None
         if has_permission(current_user.roles, Permission.COMMERCIAL_SUMMARY_READ):
             total_val = Decimal("0.00")
             for t in active_tenders:
@@ -187,11 +187,11 @@ class ReportingService:
     async def get_tender_history(
         self,
         *,
-        client: Optional[str] = None,
-        outcome: Optional[str] = None,
-        status: Optional[str] = None,
+        client: str | None = None,
+        outcome: str | None = None,
+        status: str | None = None,
     ) -> TenderHistoryResponse:
-        conditions = []
+        conditions: list[Any] = []
         if client:
             conditions.append(Tender.client_name.ilike(f"%{client.strip()}%"))
         if outcome:
@@ -199,16 +199,11 @@ class ReportingService:
         if status:
             conditions.append(Tender.status == status.upper())
 
-        where_clause = and_(*conditions) if conditions else True
-        rows = list(
-            (
-                await self._db.execute(
-                    select(Tender).where(where_clause).order_by(Tender.updated_at.desc())
-                )
-            )
-            .scalars()
-            .all()
-        )
+        stmt = select(Tender)
+        if conditions:
+            stmt = stmt.where(*conditions)
+        stmt = stmt.order_by(Tender.updated_at.desc())
+        rows = list((await self._db.execute(stmt)).scalars().all())
         kpis = compute_history_kpis(
             TenderOutcomeSample(status=r.status, outcome=r.outcome) for r in rows
         )

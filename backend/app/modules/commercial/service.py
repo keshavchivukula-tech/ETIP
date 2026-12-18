@@ -1,7 +1,6 @@
 """Service layer for Module 12: Rate Cards, WBS Effort, and Deterministic Pricing."""
 
 from decimal import Decimal
-from typing import List, Union
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
@@ -37,7 +36,7 @@ from app.modules.tenders.models import Tender
 
 def serialize_snapshot_for_role(
     snapshot: CommercialSnapshot, *, include_details: bool
-) -> Union[CommercialDetailResponse, CommercialSummaryResponse]:
+) -> CommercialDetailResponse | CommercialSummaryResponse:
     """Strictly omit internal cost, unit rates, and margin % for summary-only callers."""
     if not include_details:
         return CommercialSummaryResponse(
@@ -108,8 +107,10 @@ class CommercialService:
         return tender
 
     # --- Rate Cards ---
-    async def list_rate_cards(self) -> List[RateCardResponse]:
-        rows = list((await self._db.execute(select(RateCard).order_by(RateCard.name))).scalars().all())
+    async def list_rate_cards(self) -> list[RateCardResponse]:
+        rows = list(
+            (await self._db.execute(select(RateCard).order_by(RateCard.name))).scalars().all()
+        )
         return [
             RateCardResponse(
                 id=rc.id,
@@ -163,7 +164,7 @@ class CommercialService:
         return (await self.list_rate_cards())[0] if rc else None  # type: ignore[return-value]
 
     # --- WBS Effort ---
-    async def list_wbs(self, tender_id: UUID) -> List[WBSEffortResponse]:
+    async def list_wbs(self, tender_id: UUID) -> list[WBSEffortResponse]:
         await self._ensure_tender(tender_id)
         rows = list(
             (
@@ -191,8 +192,8 @@ class CommercialService:
         ]
 
     async def replace_wbs(
-        self, tender_id: UUID, items: List[WBSEffortItemInput], user_id: UUID
-    ) -> List[WBSEffortResponse]:
+        self, tender_id: UUID, items: list[WBSEffortItemInput], user_id: UUID
+    ) -> list[WBSEffortResponse]:
         await self._ensure_tender(tender_id)
         locked = (
             await self._db.execute(
@@ -243,13 +244,14 @@ class CommercialService:
             .all()
         )
         if not wbs_items:
-            raise ValidationError("WBS effort items must be entered before calculating commercials.")
+            raise ValidationError(
+                "WBS effort items must be entered before calculating commercials."
+            )
 
         rate_lookup = {
-            (r.role_grade_code.upper(), r.location_tier.upper()): r
-            for r in (rate_card.items or [])
+            (r.role_grade_code.upper(), r.location_tier.upper()): r for r in (rate_card.items or [])
         }
-        pricing_inputs: List[EffortPricingInput] = []
+        pricing_inputs: list[EffortPricingInput] = []
         for w in wbs_items:
             rate_row = rate_lookup.get((w.role_grade_code.upper(), w.location_tier.upper()))
             if not rate_row:
@@ -334,7 +336,7 @@ class CommercialService:
         await self._db.refresh(snapshot)
         return snapshot
 
-    async def list_snapshots(self, tender_id: UUID) -> List[CommercialSnapshot]:
+    async def list_snapshots(self, tender_id: UUID) -> list[CommercialSnapshot]:
         await self._ensure_tender(tender_id)
         stmt = (
             select(CommercialSnapshot)

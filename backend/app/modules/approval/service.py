@@ -1,7 +1,6 @@
 """Service layer for Module 13: Multi-Role Approval Workflow and Version Locking."""
 
-from datetime import datetime, timezone
-from typing import List
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -43,7 +42,7 @@ class ApprovalService:
 
     async def submit_for_approval(
         self, tender_id: UUID, payload: ApprovalSubmitRequest
-    ) -> List[ApprovalRequest]:
+    ) -> list[ApprovalRequest]:
         tender = await self._ensure_tender(tender_id)
 
         prop_ver_id = payload.proposal_version_id
@@ -74,7 +73,7 @@ class ApprovalService:
             delete(ApprovalRequest).where(ApprovalRequest.tender_id == tender_id)
         )
 
-        created: List[ApprovalRequest] = []
+        created: list[ApprovalRequest] = []
         for stage in ApprovalStage:
             req = ApprovalRequest(
                 tender_id=tender_id,
@@ -96,7 +95,7 @@ class ApprovalService:
         await self._db.flush()
         return await self.list_approvals(tender_id)
 
-    async def list_approvals(self, tender_id: UUID) -> List[ApprovalRequest]:
+    async def list_approvals(self, tender_id: UUID) -> list[ApprovalRequest]:
         await self._ensure_tender(tender_id)
         return list(
             (
@@ -115,7 +114,7 @@ class ApprovalService:
         req_id: UUID,
         payload: ApprovalDecisionRequest,
         actor_user_id: UUID,
-        actor_roles: List[str],
+        actor_roles: list[str],
     ) -> ApprovalRequest:
         tender = await self._ensure_tender(tender_id)
         all_reqs = await self.list_approvals(tender_id)
@@ -134,7 +133,7 @@ class ApprovalService:
         target.status = payload.decision.value
         target.comments = payload.comments.strip()
         target.decided_by = actor_user_id
-        target.decided_at = datetime.now(timezone.utc)
+        target.decided_at = datetime.now(UTC)
 
         if payload.decision == ApprovalStatus.CHANGES_REQUESTED:
             tender.status = TenderStatus.PROPOSAL_DRAFTING.value
@@ -142,7 +141,7 @@ class ApprovalService:
             target.stage == ApprovalStage.MANAGEMENT_FINAL.value
             and payload.decision == ApprovalStatus.APPROVED
         ):
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             if target.proposal_version_id:
                 prop = (
                     await self._db.execute(
@@ -171,7 +170,7 @@ class ApprovalService:
         await self._db.refresh(target)
         return target
 
-    async def list_comments(self, tender_id: UUID) -> List[ReviewComment]:
+    async def list_comments(self, tender_id: UUID) -> list[ReviewComment]:
         await self._ensure_tender(tender_id)
         return list(
             (

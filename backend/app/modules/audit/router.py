@@ -1,7 +1,6 @@
 """FastAPI routers for Module 18: Audit Logs & AI Usage Monitoring."""
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -25,12 +24,12 @@ audit_router = APIRouter(tags=["Audit & AI Monitoring"])
 
 @audit_router.get("/audit-logs", response_model=PaginatedAuditLogs)
 async def list_audit_logs(
-    user_id: Optional[UUID] = None,
-    tender_id: Optional[UUID] = None,
-    action: Optional[str] = None,
-    entity_type: Optional[str] = None,
-    date_from: Optional[datetime] = None,
-    date_to: Optional[datetime] = None,
+    user_id: UUID | None = None,
+    tender_id: UUID | None = None,
+    action: str | None = None,
+    entity_type: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
     _: AuthenticatedUser = Depends(require_roles(RoleCode.ADMIN, RoleCode.MGMT_APPROVER)),
@@ -72,7 +71,7 @@ async def list_audit_logs(
 
 @audit_router.get("/ai-usage/summary", response_model=AIUsageSummaryResponse)
 async def ai_usage_summary(
-    tender_id: Optional[UUID] = None,
+    tender_id: UUID | None = None,
     _: AuthenticatedUser = Depends(require_roles(RoleCode.ADMIN, RoleCode.MGMT_APPROVER)),
     db: AsyncSession = Depends(get_db),
 ) -> AIUsageSummaryResponse:
@@ -81,8 +80,8 @@ async def ai_usage_summary(
 
 @audit_router.get("/ai-usage/logs", response_model=PaginatedAIUsageLogs)
 async def ai_usage_logs(
-    tender_id: Optional[UUID] = None,
-    task_type: Optional[str] = None,
+    tender_id: UUID | None = None,
+    task_type: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
     _: AuthenticatedUser = Depends(require_roles(RoleCode.ADMIN, RoleCode.MGMT_APPROVER)),

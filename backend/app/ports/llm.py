@@ -1,7 +1,7 @@
 """Provider-agnostic LLM port definitions."""
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Protocol
 
 
 @dataclass(frozen=True)
@@ -19,7 +19,7 @@ class LLMResponse:
     completion_tokens: int = 0
     latency_ms: int = 0
     estimated_cost_usd: float = 0.0
-    raw_metadata: Dict[str, Any] = field(default_factory=dict)
+    raw_metadata: dict[str, Any] = field(default_factory=dict)
 
 
 class LLMProvider(Protocol):
@@ -30,11 +30,11 @@ class LLMProvider(Protocol):
 
     async def generate(
         self,
-        messages: List[LLMMessage],
+        messages: list[LLMMessage],
         model: str,
         temperature: float = 0.1,
         max_tokens: int = 2048,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse: ...
 
-    async def health_check(self) -> Dict[str, Any]: ...
+    async def health_check(self) -> dict[str, Any]: ...

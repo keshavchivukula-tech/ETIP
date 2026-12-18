@@ -2,7 +2,6 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
@@ -31,15 +30,15 @@ class AIProviderCreateRequest(BaseModel):
     api_key: str = Field(default="", max_length=500)
     is_local: bool = False
     is_active: bool = True
-    models: List[str] = Field(default_factory=list)
+    models: list[str] = Field(default_factory=list)
 
 
 class AIProviderUpdateRequest(BaseModel):
-    base_url: Optional[str] = Field(default=None, max_length=500)
-    api_key: Optional[str] = Field(default=None, max_length=500)
-    is_local: Optional[bool] = None
-    is_active: Optional[bool] = None
-    models: Optional[List[str]] = None
+    base_url: str | None = Field(default=None, max_length=500)
+    api_key: str | None = Field(default=None, max_length=500)
+    is_local: bool | None = None
+    is_active: bool | None = None
+    models: list[str] | None = None
 
 
 class AIProviderResponse(BaseModel):
@@ -50,22 +49,22 @@ class AIProviderResponse(BaseModel):
     api_key_masked: str
     is_local: bool
     is_active: bool
-    models: List[str]
+    models: list[str]
     updated_at: datetime
 
 
 class AIProviderTestResponse(BaseModel):
     ok: bool
     provider_name: str
-    discovered_models: List[str] = Field(default_factory=list)
-    error: Optional[str] = None
+    discovered_models: list[str] = Field(default_factory=list)
+    error: str | None = None
 
 
 class AITaskRouteUpdateRequest(BaseModel):
     primary_provider_id: UUID
     primary_model: str = Field(min_length=1, max_length=120)
-    fallback_provider_id: Optional[UUID] = None
-    fallback_model: Optional[str] = Field(default=None, max_length=120)
+    fallback_provider_id: UUID | None = None
+    fallback_model: str | None = Field(default=None, max_length=120)
     temperature: float = Field(default=0.1, ge=0.0, le=1.0)
     max_tokens: int = Field(default=2048, ge=128, le=32768)
 
@@ -74,8 +73,8 @@ class AITaskRouteResponse(BaseModel):
     task_type: str
     primary_provider_id: UUID
     primary_model: str
-    fallback_provider_id: Optional[UUID]
-    fallback_model: Optional[str]
+    fallback_provider_id: UUID | None
+    fallback_model: str | None
     temperature: float
     max_tokens: int
 
@@ -88,7 +87,7 @@ class ScoringCriterion(BaseModel):
 
 
 class ScoringWeightsConfig(BaseModel):
-    criteria: List[ScoringCriterion] = Field(min_length=1)
+    criteria: list[ScoringCriterion] = Field(min_length=1)
     min_go_score: float = Field(default=65.0, ge=0, le=100)
 
     @model_validator(mode="after")
@@ -107,14 +106,14 @@ class TaxProfile(BaseModel):
 
 class CommercialSettingsConfig(BaseModel):
     base_currency: str = Field(default="INR", min_length=3, max_length=3)
-    supported_currencies: List[str] = Field(default_factory=lambda: ["INR", "USD", "EUR", "GBP"])
-    fx_rates_to_base: Dict[str, float] = Field(
+    supported_currencies: list[str] = Field(default_factory=lambda: ["INR", "USD", "EUR", "GBP"])
+    fx_rates_to_base: dict[str, float] = Field(
         default_factory=lambda: {"INR": 1.0, "USD": 84.0, "EUR": 91.0, "GBP": 106.0}
     )
     min_margin_pct: float = Field(default=20.0, ge=0, le=95)
     default_overhead_pct: float = Field(default=10.0, ge=0, le=100)
     default_contingency_pct: float = Field(default=5.0, ge=0, le=100)
-    tax_profiles: List[TaxProfile] = Field(
+    tax_profiles: list[TaxProfile] = Field(
         default_factory=lambda: [
             TaxProfile(code="GST_18", name="GST 18%", rate_pct=18.0),
             TaxProfile(code="EXPORT_ZERO", name="Zero-Rated Export", rate_pct=0.0),

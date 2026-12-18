@@ -44,7 +44,9 @@ async def run_seed() -> None:
 
         if settings.BOOTSTRAP_ADMIN_EMAIL and settings.BOOTSTRAP_ADMIN_PASSWORD:
             existing = (
-                await db.execute(select(User).where(User.email == settings.BOOTSTRAP_ADMIN_EMAIL.lower()))
+                await db.execute(
+                    select(User).where(User.email == settings.BOOTSTRAP_ADMIN_EMAIL.lower())
+                )
             ).scalar_one_or_none()
             if existing is None:
                 await iam.create_user(

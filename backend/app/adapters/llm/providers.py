@@ -1,7 +1,7 @@
 """Concrete LLMProvider adapters for OpenAI-compatible, Anthropic, Gemini, and Ollama."""
 
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import httpx
 
@@ -28,14 +28,14 @@ class OpenAICompatibleAdapter:
 
     async def generate(
         self,
-        messages: List[LLMMessage],
+        messages: list[LLMMessage],
         model: str,
         temperature: float = 0.1,
         max_tokens: int = 2048,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         start = time.perf_counter()
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "temperature": temperature,
@@ -46,7 +46,9 @@ class OpenAICompatibleAdapter:
 
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
         async with httpx.AsyncClient(timeout=self._timeout) as client:
-            resp = await client.post(f"{self._base_url}/chat/completions", json=payload, headers=headers)
+            resp = await client.post(
+                f"{self._base_url}/chat/completions", json=payload, headers=headers
+            )
             resp.raise_for_status()
             data = resp.json()
 
@@ -62,7 +64,7 @@ class OpenAICompatibleAdapter:
             latency_ms=latency_ms,
         )
 
-    async def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.get(f"{self._base_url}/models", headers=headers)
@@ -90,14 +92,14 @@ class OllamaAdapter:
 
     async def generate(
         self,
-        messages: List[LLMMessage],
+        messages: list[LLMMessage],
         model: str,
         temperature: float = 0.1,
         max_tokens: int = 2048,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         start = time.perf_counter()
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": False,
@@ -122,7 +124,7 @@ class OllamaAdapter:
             estimated_cost_usd=0.0,
         )
 
-    async def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> dict[str, Any]:
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(f"{self._base_url}/api/tags")
             resp.raise_for_status()
@@ -151,18 +153,18 @@ class AnthropicAdapter:
 
     async def generate(
         self,
-        messages: List[LLMMessage],
+        messages: list[LLMMessage],
         model: str,
         temperature: float = 0.1,
         max_tokens: int = 2048,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         start = time.perf_counter()
         system_parts = [m.content for m in messages if m.role == "system"]
         chat_messages = [
             {"role": m.role, "content": m.content} for m in messages if m.role != "system"
         ]
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": model,
             "max_tokens": max_tokens,
             "temperature": temperature,
@@ -183,7 +185,9 @@ class AnthropicAdapter:
 
         latency_ms = int((time.perf_counter() - start) * 1000)
         usage = data.get("usage", {})
-        text_blocks = [b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"]
+        text_blocks = [
+            b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"
+        ]
         return LLMResponse(
             content="\n".join(text_blocks),
             model=model,
@@ -193,7 +197,7 @@ class AnthropicAdapter:
             latency_ms=latency_ms,
         )
 
-    async def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> dict[str, Any]:
         headers = {
             "x-api-key": self._api_key,
             "anthropic-version": "2023-06-01",
@@ -226,11 +230,11 @@ class GeminiAdapter:
 
     async def generate(
         self,
-        messages: List[LLMMessage],
+        messages: list[LLMMessage],
         model: str,
         temperature: float = 0.1,
         max_tokens: int = 2048,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         start = time.perf_counter()
         system_parts = [m.content for m in messages if m.role == "system"]
@@ -242,7 +246,7 @@ class GeminiAdapter:
             for m in messages
             if m.role != "system"
         ]
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "contents": contents,
             "generationConfig": {
                 "temperature": temperature,
@@ -276,7 +280,7 @@ class GeminiAdapter:
             latency_ms=latency_ms,
         )
 
-    async def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> dict[str, Any]:
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.get(f"{self._base_url}/models", params={"key": self._api_key})
             resp.raise_for_status()

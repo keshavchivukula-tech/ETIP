@@ -1,6 +1,5 @@
 """Service layer for Module 8: Evidence-Grounded Capability Matching."""
 
-from typing import List, Set
 from uuid import UUID
 
 from sqlalchemy import select
@@ -30,7 +29,7 @@ class MatchingService:
             raise ResourceNotFoundError("Tender", tender_id)
         return tender
 
-    async def list_matches(self, tender_id: UUID) -> List[CapabilityMatchResponse]:
+    async def list_matches(self, tender_id: UUID) -> list[CapabilityMatchResponse]:
         await self.ensure_tender(tender_id)
         stmt = (
             select(CapabilityMatch, TenderRequirement)
@@ -60,7 +59,7 @@ class MatchingService:
         match_obj, req = row
 
         # Fetch all active KnowledgeItem IDs to prevent citing deleted/non-existent evidence
-        active_ids: Set[str] = {
+        active_ids: set[str] = {
             str(kid)
             for kid in (
                 await self._db.execute(
@@ -71,7 +70,7 @@ class MatchingService:
             .all()
         }
 
-        proposed_ids: List[str] = []
+        proposed_ids: list[str] = []
         if payload.cited_knowledge_item_ids is not None:
             proposed_ids = [str(i) for i in payload.cited_knowledge_item_ids]
         elif payload.primary_knowledge_item_id is not None:

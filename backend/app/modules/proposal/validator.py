@@ -2,7 +2,6 @@
 
 import re
 from dataclasses import dataclass, field
-from typing import List, Set
 
 KR_CITATION_RE = re.compile(r"\[KR:([0-9a-fA-F-]{8,36})(?:\|[^\]]*)?\]")
 REQ_CITATION_RE = re.compile(r"\[REQ:([A-Za-z0-9_-]+)\]")
@@ -11,16 +10,16 @@ REQ_CITATION_RE = re.compile(r"\[REQ:([A-Za-z0-9_-]+)\]")
 @dataclass(frozen=True)
 class ProposalGroundingCheck:
     grounding_status: str  # "PASSED" | "WARNINGS" | "UNVERIFIED"
-    valid_kr_ids: List[str]
-    invalid_kr_ids: List[str]
-    referenced_req_codes: List[str]
-    warnings: List[str] = field(default_factory=list)
+    valid_kr_ids: list[str]
+    invalid_kr_ids: list[str]
+    referenced_req_codes: list[str]
+    warnings: list[str] = field(default_factory=list)
 
 
 def validate_proposal_section_citations(
     *,
     content_md: str,
-    allowed_kr_ids: Set[str],
+    allowed_kr_ids: set[str],
     require_kr_citation: bool = True,
 ) -> ProposalGroundingCheck:
     """Verify inline [KR:<id>] citations in drafted proposal sections against Knowledge Repo IDs."""
@@ -29,7 +28,7 @@ def validate_proposal_section_citations(
 
     valid_kr = [k for k in cited_kr if k in allowed_kr_ids]
     invalid_kr = [k for k in cited_kr if k not in allowed_kr_ids]
-    warnings: List[str] = []
+    warnings: list[str] = []
 
     if invalid_kr:
         warnings.append(f"Unverified/unknown Knowledge Repository citations: {invalid_kr}")

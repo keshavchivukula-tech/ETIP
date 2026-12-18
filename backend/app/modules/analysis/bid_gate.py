@@ -1,8 +1,8 @@
 """Pure-Python Bid/No-Bid weighted scoring and Hard Mandatory Eligibility Gate evaluator."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, Iterable, List
 
 from app.core.exceptions import PolicyViolationError, ValidationError
 
@@ -63,16 +63,16 @@ class MandatoryRequirementInput:
 class BidEvaluationResult:
     weighted_score: float
     hard_gate_passed: bool
-    failed_mandatory_codes: List[str]
-    pending_mandatory_codes: List[str]
+    failed_mandatory_codes: list[str]
+    pending_mandatory_codes: list[str]
     recommendation: BidRecommendation
-    score_items: List[ComputedScoreItem]
+    score_items: list[ComputedScoreItem]
 
 
 def evaluate_bid_assessment(
     *,
-    configured_criteria: List[CriterionWeightInput],
-    submitted_scores: List[CriterionScoreInput],
+    configured_criteria: list[CriterionWeightInput],
+    submitted_scores: list[CriterionScoreInput],
     mandatory_requirements: Iterable[MandatoryRequirementInput],
     min_go_score: float = 65.0,
 ) -> BidEvaluationResult:
@@ -81,8 +81,8 @@ def evaluate_bid_assessment(
     if abs(weight_total - 100.0) > 0.01:
         raise ValidationError(f"Configured scoring weights must total 100% (got {weight_total}%).")
 
-    score_map: Dict[str, CriterionScoreInput] = {s.criterion_code: s for s in submitted_scores}
-    computed_items: List[ComputedScoreItem] = []
+    score_map: dict[str, CriterionScoreInput] = {s.criterion_code: s for s in submitted_scores}
+    computed_items: list[ComputedScoreItem] = []
     total_weighted = 0.0
 
     for crit in configured_criteria:
@@ -92,7 +92,7 @@ def evaluate_bid_assessment(
             raise ValidationError(
                 f"Criterion '{crit.code}' score must be between 0 and 10 (got {raw})."
             )
-        # Weight is % (e.g. 30.0) and raw is 0..10 => weighted contribution = (raw / 10) * weight_pct
+        # Weight is % (e.g. 30.0) and raw is 0..10 => (raw / 10) * weight_pct
         weighted_val = round((raw / 10.0) * crit.weight_pct, 2)
         total_weighted += weighted_val
         computed_items.append(
@@ -108,8 +108,8 @@ def evaluate_bid_assessment(
 
     total_weighted = round(total_weighted, 2)
 
-    failed_codes: List[str] = []
-    pending_codes: List[str] = []
+    failed_codes: list[str] = []
+    pending_codes: list[str] = []
     for req in mandatory_requirements:
         if not req.is_mandatory or req.verification_status == "REJECTED":
             continue
@@ -145,7 +145,7 @@ def verify_proposal_drafting_gate(
     hard_gate_passed: bool,
     exception_justification: str,
 ) -> None:
-    """Block transition to PROPOSAL_DRAFTING unless Bid Gate passed or Management Exception logged."""
+    """Block PROPOSAL_DRAFTING unless Bid Gate passed or Management Exception is logged."""
     if decision == BidDecision.APPROVED_BID.value:
         if not hard_gate_passed:
             raise PolicyViolationError(

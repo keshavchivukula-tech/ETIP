@@ -2,10 +2,9 @@
 
 import io
 import os
-from typing import List
 
 from app.core.exceptions import ValidationError
-from app.ports.parser import ExtractedBlock, ParsedDocument
+from app.ports.parser import DocumentParser, ExtractedBlock, ParsedDocument
 
 
 class TextDocumentParser:
@@ -41,7 +40,7 @@ class DocxDocumentParser:
         import docx
 
         doc = docx.Document(io.BytesIO(file_bytes))
-        blocks: List[ExtractedBlock] = []
+        blocks: list[ExtractedBlock] = []
         current_section = "Document"
         order = 0
 
@@ -66,7 +65,7 @@ class DocxDocumentParser:
             order += 1
 
         for t_idx, table in enumerate(doc.tables):
-            rows_md: List[str] = []
+            rows_md: list[str] = []
             for r_idx, row in enumerate(table.rows):
                 cells = [c.text.strip().replace("\n", " ") for c in row.cells]
                 rows_md.append("| " + " | ".join(cells) + " |")
@@ -99,11 +98,11 @@ class XlsxDocumentParser:
         import openpyxl
 
         wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True, read_only=True)
-        blocks: List[ExtractedBlock] = []
+        blocks: list[ExtractedBlock] = []
         order = 0
         for sheet_idx, sheet_name in enumerate(wb.sheetnames, start=1):
             ws = wb[sheet_name]
-            rows_md: List[str] = []
+            rows_md: list[str] = []
             for row in ws.iter_rows(values_only=True):
                 vals = ["" if v is None else str(v).strip() for v in row]
                 if any(vals):
@@ -124,7 +123,9 @@ class XlsxDocumentParser:
                 )
                 order += 1
         wb.close()
-        return ParsedDocument(page_count=max(1, len(wb.sheetnames)), ocr_pages_count=0, blocks=blocks)
+        return ParsedDocument(
+            page_count=max(1, len(wb.sheetnames)), ocr_pages_count=0, blocks=blocks
+        )
 
 
 class PdfDocumentParser:
@@ -139,7 +140,7 @@ class PdfDocumentParser:
         import fitz  # PyMuPDF
 
         doc = fitz.open(stream=file_bytes, filetype="pdf")
-        blocks: List[ExtractedBlock] = []
+        blocks: list[ExtractedBlock] = []
         ocr_pages = 0
         order = 0
         total_pages = len(doc)
@@ -212,7 +213,7 @@ class PdfDocumentParser:
 
 def parse_document_bytes(file_bytes: bytes, filename: str, mime_type: str = "") -> ParsedDocument:
     """Route uploaded document bytes to the appropriate DocumentParser adapter."""
-    parsers = [
+    parsers: list[DocumentParser] = [
         PdfDocumentParser(),
         DocxDocumentParser(),
         XlsxDocumentParser(),

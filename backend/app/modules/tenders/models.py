@@ -2,7 +2,6 @@
 
 import uuid
 from datetime import datetime
-from typing import List, Optional
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
@@ -25,25 +24,25 @@ class Tender(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     ai_policy: Mapped[str] = mapped_column(
         String(32), default="LOCAL_ONLY", nullable=False
     )  # LOCAL_ONLY | COMMERCIAL_ALLOWED
-    submission_deadline: Mapped[Optional[datetime]] = mapped_column(
+    submission_deadline: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), index=True, nullable=True
     )
-    clarification_deadline: Mapped[Optional[datetime]] = mapped_column(
+    clarification_deadline: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
     pricing_model: Mapped[str] = mapped_column(
         String(32), default="FIXED_PRICE", nullable=False
     )  # T_AND_M | FIXED_PRICE | MILESTONE | BOQ
-    assigned_tm_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    assigned_tm_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    outcome: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
+    outcome: Mapped[str | None] = mapped_column(String(24), nullable=True)
     outcome_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
     estimated_value_band: Mapped[str] = mapped_column(String(64), default="", nullable=False)
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
-    documents: Mapped[List["TenderDocument"]] = relationship(
+    documents: Mapped[list["TenderDocument"]] = relationship(
         back_populates="tender", cascade="all, delete-orphan", lazy="selectin"
     )
 
@@ -55,7 +54,9 @@ class TenderDocument(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("tenders.id", ondelete="CASCADE"), index=True, nullable=False
     )
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
-    mime_type: Mapped[str] = mapped_column(String(120), default="application/octet-stream", nullable=False)
+    mime_type: Mapped[str] = mapped_column(
+        String(120), default="application/octet-stream", nullable=False
+    )
     file_size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     sha256_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
@@ -63,7 +64,7 @@ class TenderDocument(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         String(32), default="MAIN_RFP", nullable=False
     )  # MAIN_RFP | BOQ | ADDENDUM | CORRIGENDUM | NDA | TEMPLATE
     version_no: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-    parent_doc_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    parent_doc_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tender_documents.id", ondelete="SET NULL"), nullable=True
     )
     parse_status: Mapped[str] = mapped_column(
@@ -71,11 +72,11 @@ class TenderDocument(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )  # QUEUED | PROCESSING | COMPLETED | FAILED
     page_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     ocr_pages_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    parse_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    uploaded_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    parse_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     tender: Mapped[Tender] = relationship(back_populates="documents")
-    blocks: Mapped[List["DocumentBlock"]] = relationship(
+    blocks: Mapped[list["DocumentBlock"]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
 
@@ -84,17 +85,20 @@ class DocumentBlock(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "document_blocks"
 
     document_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tender_documents.id", ondelete="CASCADE"), index=True, nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("tender_documents.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
     )
     tender_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tenders.id", ondelete="CASCADE"), index=True, nullable=False
     )
-    page_number: Mapped[Optional[int]] = mapped_column(Integer, index=True, nullable=True)
+    page_number: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     section_path: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     block_order: Mapped[int] = mapped_column(Integer, nullable=False)
     block_type: Mapped[str] = mapped_column(String(32), default="paragraph", nullable=False)
     content_text: Mapped[str] = mapped_column(Text, nullable=False)
     content_md: Mapped[str] = mapped_column(Text, nullable=False)
-    qdrant_point_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    qdrant_point_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     document: Mapped[TenderDocument] = relationship(back_populates="blocks")

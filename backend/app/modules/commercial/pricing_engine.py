@@ -1,8 +1,8 @@
 """Deterministic Commercial Pricing Engine using fixed-point Decimal arithmetic (zero AI)."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Iterable, List
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.core.exceptions import ValidationError
 
@@ -56,7 +56,7 @@ class CommercialCalculationResult:
     gross_margin_amount: Decimal
     gross_margin_pct: Decimal
     below_margin_threshold: bool
-    line_items: List[ComputedLineItem]
+    line_items: list[ComputedLineItem]
 
 
 def calculate_commercial_snapshot(
@@ -84,7 +84,7 @@ def calculate_commercial_snapshot(
         if pct < Decimal("0") or pct > HUNDRED:
             raise ValidationError(f"{label} must be between 0 and 100.")
 
-    computed_lines: List[ComputedLineItem] = []
+    computed_lines: list[ComputedLineItem] = []
     total_hours = Decimal("0.00")
     total_cost = Decimal("0.00")
     gross_sell = Decimal("0.00")
@@ -125,7 +125,9 @@ def calculate_commercial_snapshot(
     total_bid = _q2(net_sell + tax_amt)
 
     margin_amt = _q2(net_sell - total_cost)
-    margin_pct = _q2((margin_amt / net_sell) * HUNDRED) if net_sell > Decimal("0") else Decimal("0.00")
+    margin_pct = (
+        _q2((margin_amt / net_sell) * HUNDRED) if net_sell > Decimal("0") else Decimal("0.00")
+    )
     below_threshold = margin_pct < _q2(min_margin_pct)
 
     return CommercialCalculationResult(

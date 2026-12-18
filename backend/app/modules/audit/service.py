@@ -1,10 +1,10 @@
 """Service layer for Module 18: Audit Trail and AI Telemetry."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import correlation_id_ctx
@@ -22,14 +22,14 @@ class AuditService:
     async def record(
         self,
         *,
-        actor_user_id: Optional[UUID],
-        actor_roles: List[str],
+        actor_user_id: UUID | None,
+        actor_roles: list[str],
         action: str,
         entity_type: str,
         entity_id: str,
-        tender_id: Optional[UUID] = None,
-        before_json: Optional[Dict[str, Any]] = None,
-        after_json: Optional[Dict[str, Any]] = None,
+        tender_id: UUID | None = None,
+        before_json: dict[str, Any] | None = None,
+        after_json: dict[str, Any] | None = None,
         ip_address: str = "",
     ) -> AuditLog:
         entry = AuditLog(
@@ -51,16 +51,16 @@ class AuditService:
     async def query_audit_logs(
         self,
         *,
-        user_id: Optional[UUID] = None,
-        tender_id: Optional[UUID] = None,
-        action: Optional[str] = None,
-        entity_type: Optional[str] = None,
-        date_from: Optional[datetime] = None,
-        date_to: Optional[datetime] = None,
+        user_id: UUID | None = None,
+        tender_id: UUID | None = None,
+        action: str | None = None,
+        entity_type: str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
         page: int = 1,
         page_size: int = 25,
-    ) -> tuple[List[AuditLog], int]:
-        conditions = []
+    ) -> tuple[list[AuditLog], int]:
+        conditions: list[Any] = []
         if user_id:
             conditions.append(AuditLog.actor_user_id == user_id)
         if tender_id:
@@ -74,15 +74,15 @@ class AuditService:
         if date_to:
             conditions.append(AuditLog.occurred_at <= date_to)
 
-        where_clause = and_(*conditions) if conditions else True
-        total = (
-            await self._db.execute(select(func.count()).select_from(AuditLog).where(where_clause))
-        ).scalar_one()
+        count_stmt = select(func.count()).select_from(AuditLog)
+        stmt = select(AuditLog)
+        if conditions:
+            count_stmt = count_stmt.where(*conditions)
+            stmt = stmt.where(*conditions)
 
+        total = (await self._db.execute(count_stmt)).scalar_one()
         stmt = (
-            select(AuditLog)
-            .where(where_clause)
-            .order_by(AuditLog.occurred_at.desc())
+            stmt.order_by(AuditLog.occurred_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -92,10 +92,10 @@ class AuditService:
     async def record_ai_usage(
         self,
         *,
-        tender_id: Optional[UUID],
-        user_id: Optional[UUID],
+        tender_id: UUID | None,
+        user_id: UUID | None,
         task_type: str,
-        provider_id: Optional[UUID],
+        provider_id: UUID | None,
         provider_name: str,
         model_name: str,
         prompt_tokens: int,
@@ -103,7 +103,7 @@ class AuditService:
         latency_ms: int,
         estimated_cost_usd: float,
         status: str = "SUCCESS",
-        error_code: Optional[str] = None,
+        error_code: str | None = None,
     ) -> AIUsageLog:
         entry = AIUsageLog(
             tender_id=tender_id,
@@ -126,44 +126,49 @@ class AuditService:
     async def query_ai_usage_logs(
         self,
         *,
-        tender_id: Optional[UUID] = None,
-        task_type: Optional[str] = None,
+        tender_id: UUID | None = None,
+        task_type: str | None = None,
         page: int = 1,
         page_size: int = 25,
-    ) -> tuple[List[AIUsageLog], int]:
-        conditions = []
+    ) -> tuple[list[AIUsageLog], int]:
+        conditions: list[Any] = []
         if tender_id:
             conditions.append(AIUsageLog.tender_id == tender_id)
         if task_type:
             conditions.append(AIUsageLog.task_type == task_type)
 
-        where_clause = and_(*conditions) if conditions else True
-        total = (
-            await self._db.execute(select(func.count()).select_from(AIUsageLog).where(where_clause))
-        ).scalar_one()
+        count_stmt = select(func.count()).select_from(AIUsageLog)
+        stmt = select(AIUsageLog)
+        if conditions:
+            count_stmt = count_stmt.where(*conditions)
+            stmt = stmt.where(*conditions)
+
+        total = (await self._db.execute(count_stmt)).scalar_one()
         stmt = (
-            select(AIUsageLog)
-            .where(where_clause)
-            .order_by(AIUsageLog.occurred_at.desc())
+            stmt.order_by(AIUsageLog.occurred_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
         rows = list((await self._db.execute(stmt)).scalars().all())
         return rows, int(total)
 
-    async def get_ai_usage_summary(self, tender_id: Optional[UUID] = None) -> AIUsageSummaryResponse:
-        where_clause = AIUsageLog.tender_id == tender_id if tender_id else True
-        rows = list((await self._db.execute(select(AIUsageLog).where(where_clause))).scalars().all())
+    async def get_ai_usage_summary(self, tender_id: UUID | None = None) -> AIUsageSummaryResponse:
+        stmt = select(AIUsageLog)
+        if tender_id:
+            stmt = stmt.where(AIUsageLog.tender_id == tender_id)
+        rows = list((await self._db.execute(stmt)).scalars().all())
 
         total_requests = len(rows)
         failed_requests = sum(1 for r in rows if r.status != "SUCCESS")
         total_prompt = sum(r.prompt_tokens for r in rows)
         total_completion = sum(r.completion_tokens for r in rows)
         total_cost = round(sum(r.estimated_cost_usd for r in rows), 6)
-        avg_latency = round(sum(r.latency_ms for r in rows) / total_requests, 2) if total_requests else 0.0
+        avg_latency = (
+            round(sum(r.latency_ms for r in rows) / total_requests, 2) if total_requests else 0.0
+        )
 
-        by_provider_map: Dict[str, AIUsageBreakdownItem] = {}
-        by_task_map: Dict[str, AIUsageBreakdownItem] = {}
+        by_provider_map: dict[str, AIUsageBreakdownItem] = {}
+        by_task_map: dict[str, AIUsageBreakdownItem] = {}
         for row in rows:
             for bucket, key in ((by_provider_map, row.provider_name), (by_task_map, row.task_type)):
                 prev = bucket.get(key)
@@ -181,7 +186,9 @@ class AuditService:
                         request_count=prev.request_count + 1,
                         prompt_tokens=prev.prompt_tokens + row.prompt_tokens,
                         completion_tokens=prev.completion_tokens + row.completion_tokens,
-                        estimated_cost_usd=round(prev.estimated_cost_usd + row.estimated_cost_usd, 6),
+                        estimated_cost_usd=round(
+                            prev.estimated_cost_usd + row.estimated_cost_usd, 6
+                        ),
                     )
 
         return AIUsageSummaryResponse(

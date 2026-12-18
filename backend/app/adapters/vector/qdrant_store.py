@@ -1,6 +1,6 @@
 """Qdrant implementation of VectorStore port with filtered search."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from qdrant_client import AsyncQdrantClient
 from qdrant_client.http import models as qmodels
@@ -25,30 +25,29 @@ class QdrantVectorStore:
                 ),
             )
 
-    async def upsert(self, collection: str, points: List[VectorPoint]) -> None:
+    async def upsert(self, collection: str, points: list[VectorPoint]) -> None:
         if not points:
             return
         qpoints = [
-            qmodels.PointStruct(id=p.point_id, vector=p.vector, payload=p.payload)
-            for p in points
+            qmodels.PointStruct(id=p.point_id, vector=p.vector, payload=p.payload) for p in points
         ]
         await self._client.upsert(collection_name=collection, points=qpoints, wait=True)
 
     async def search(
         self,
         collection: str,
-        query_vector: List[float],
-        filters: Optional[Dict[str, Any]] = None,
+        query_vector: list[float],
+        filters: dict[str, Any] | None = None,
         limit: int = 10,
-    ) -> List[VectorSearchHit]:
+    ) -> list[VectorSearchHit]:
         exists = await self._client.collection_exists(collection)
         if not exists:
             return []
 
         qfilter = self._build_filter(filters) if filters else None
-        results = await self._client.search(
+        response = await self._client.query_points(
             collection_name=collection,
-            query_vector=query_vector,
+            query=query_vector,
             query_filter=qfilter,
             limit=limit,
             with_payload=True,
@@ -59,10 +58,10 @@ class QdrantVectorStore:
                 score=float(hit.score),
                 payload=dict(hit.payload or {}),
             )
-            for hit in results
+            for hit in response.points
         ]
 
-    async def delete_by_filter(self, collection: str, filters: Dict[str, Any]) -> None:
+    async def delete_by_filter(self, collection: str, filters: dict[str, Any]) -> None:
         exists = await self._client.collection_exists(collection)
         if not exists:
             return
@@ -75,8 +74,8 @@ class QdrantVectorStore:
             )
 
     @staticmethod
-    def _build_filter(filters: Dict[str, Any]) -> Optional[qmodels.Filter]:
-        must: List[qmodels.Condition] = []
+    def _build_filter(filters: dict[str, Any]) -> qmodels.Filter | None:
+        must: list[qmodels.Condition] = []
         for key, value in filters.items():
             if value is None:
                 continue

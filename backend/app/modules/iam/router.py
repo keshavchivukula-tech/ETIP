@@ -1,6 +1,5 @@
 """FastAPI routers for Module 16: Authentication and User/Role Management."""
 
-from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response
@@ -39,7 +38,7 @@ users_router = APIRouter(prefix="/users", tags=["Users & Roles"])
 REFRESH_COOKIE_NAME = "etip_refresh_token"
 
 
-async def _enforce_login_rate_limit(redis: Optional[Redis], key: str) -> None:
+async def _enforce_login_rate_limit(redis: Redis | None, key: str) -> None:
     if redis is None:
         return
     attempts = await redis.incr(key)
@@ -61,7 +60,7 @@ async def login(
     db: AsyncSession = Depends(get_db),
     auth_provider: LocalJWTAuthProvider = Depends(get_auth_provider),
     settings: Settings = Depends(get_settings),
-    redis: Optional[Redis] = Depends(get_redis),
+    redis: Redis | None = Depends(get_redis),
 ) -> TokenResponse:
     client_ip = request.client.host if request.client else "unknown"
     rate_key = f"auth:ratelimit:{client_ip}:{payload.email.lower()}"
@@ -115,7 +114,7 @@ async def login(
 @auth_router.post("/refresh", response_model=TokenResponse)
 async def refresh_token(
     response: Response,
-    etip_refresh_token: Optional[str] = Cookie(default=None),
+    etip_refresh_token: str | None = Cookie(default=None),
     db: AsyncSession = Depends(get_db),
     auth_provider: LocalJWTAuthProvider = Depends(get_auth_provider),
     settings: Settings = Depends(get_settings),
@@ -144,12 +143,12 @@ async def refresh_token(
 async def logout(
     request: Request,
     response: Response,
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     current_user: AuthenticatedUser = Depends(get_current_user),
     auth_provider: LocalJWTAuthProvider = Depends(get_auth_provider),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-    redis: Optional[Redis] = Depends(get_redis),
+    redis: Redis | None = Depends(get_redis),
 ) -> dict:
     if credentials and redis is not None:
         payload = auth_provider.decode_access_token(credentials.credentials)
@@ -192,12 +191,12 @@ async def get_me(
     )
 
 
-@users_router.get("", response_model=List[UserSummaryResponse])
+@users_router.get("", response_model=list[UserSummaryResponse])
 async def list_users(
     _: AuthenticatedUser = Depends(require_roles(RoleCode.ADMIN)),
     db: AsyncSession = Depends(get_db),
     auth_provider: LocalJWTAuthProvider = Depends(get_auth_provider),
-) -> List[UserSummaryResponse]:
+) -> list[UserSummaryResponse]:
     users = await IAMService(db, auth_provider).list_users()
     return [
         UserSummaryResponse(
@@ -213,12 +212,12 @@ async def list_users(
     ]
 
 
-@users_router.get("/roles", response_model=List[RoleInfoResponse])
+@users_router.get("/roles", response_model=list[RoleInfoResponse])
 async def list_roles(
     _: AuthenticatedUser = Depends(require_roles(RoleCode.ADMIN)),
     db: AsyncSession = Depends(get_db),
     auth_provider: LocalJWTAuthProvider = Depends(get_auth_provider),
-) -> List[RoleInfoResponse]:
+) -> list[RoleInfoResponse]:
     roles = await IAMService(db, auth_provider).ensure_roles_seeded()
     await db.commit()
     return [RoleInfoResponse(code=r.code, name=r.name, description=r.description) for r in roles]
@@ -240,7 +239,11 @@ async def create_user(
         action="USER_CREATED",
         entity_type="user",
         entity_id=str(created.id),
-        after_json={"email": created.email, "full_name": created.full_name, "roles": created.role_codes},
+        after_json={
+            "email": created.email,
+            "full_name": created.full_name,
+            "roles": created.role_codes,
+        },
         ip_address=request.client.host if request.client else "unknown",
     )
     await db.commit()

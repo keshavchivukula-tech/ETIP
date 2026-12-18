@@ -3,7 +3,6 @@
 import uuid
 from datetime import date
 from decimal import Decimal
-from typing import List, Optional
 
 from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import UUID
@@ -19,11 +18,11 @@ class RateCard(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
-    effective_from: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
-    effective_to: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    items: Mapped[List["RateCardItem"]] = relationship(
+    items: Mapped[list["RateCardItem"]] = relationship(
         back_populates="rate_card", cascade="all, delete-orphan", lazy="selectin"
     )
 
@@ -34,7 +33,10 @@ class RateCardItem(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "rate_card_items"
 
     rate_card_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("rate_cards.id", ondelete="CASCADE"), index=True, nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("rate_cards.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
     )
     role_grade_code: Mapped[str] = mapped_column(String(40), nullable=False)
     location_tier: Mapped[str] = mapped_column(
@@ -60,7 +62,7 @@ class WBSEffortItem(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     location_tier: Mapped[str] = mapped_column(String(24), default="OFFSHORE", nullable=False)
     estimated_hours: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     assumptions: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
 
 class CommercialSnapshot(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -91,9 +93,9 @@ class CommercialSnapshot(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     gross_margin_pct: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False)
     below_margin_threshold: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_locked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
-    line_items: Mapped[List["CommercialLineItem"]] = relationship(
+    line_items: Mapped[list["CommercialLineItem"]] = relationship(
         back_populates="snapshot", cascade="all, delete-orphan", lazy="selectin"
     )
 
@@ -107,7 +109,7 @@ class CommercialLineItem(Base, UUIDPrimaryKeyMixin):
         index=True,
         nullable=False,
     )
-    wbs_item_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    wbs_item_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("wbs_effort_items.id", ondelete="SET NULL"), nullable=True
     )
     description: Mapped[str] = mapped_column(String(255), nullable=False)

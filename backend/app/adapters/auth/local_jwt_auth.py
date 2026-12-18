@@ -1,8 +1,8 @@
 """Local JWT + Argon2id implementation of AuthProvider port."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import jwt
 
@@ -63,11 +63,11 @@ class LocalJWTAuthProvider:
 
     def issue_tokens(self, user: AuthenticatedUser) -> TokenPair:
         """Issue signed access and refresh JWT tokens."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         access_exp = now + timedelta(minutes=self._access_expire_minutes)
         refresh_exp = now + timedelta(days=self._refresh_expire_days)
 
-        access_payload: Dict[str, Any] = {
+        access_payload: dict[str, Any] = {
             "sub": str(user.user_id),
             "email": user.email,
             "full_name": user.full_name,
@@ -77,7 +77,7 @@ class LocalJWTAuthProvider:
             "iat": int(now.timestamp()),
             "exp": int(access_exp.timestamp()),
         }
-        refresh_payload: Dict[str, Any] = {
+        refresh_payload: dict[str, Any] = {
             "sub": str(user.user_id),
             "type": "refresh",
             "jti": str(uuid.uuid4()),
@@ -93,23 +93,23 @@ class LocalJWTAuthProvider:
             expires_in=self._access_expire_minutes * 60,
         )
 
-    def decode_access_token(self, token: str) -> Dict[str, Any]:
+    def decode_access_token(self, token: str) -> dict[str, Any]:
         """Validate access token signature, expiry, and token type."""
         payload = self._decode(token)
         if payload.get("type") != "access":
             raise AuthenticationError("Invalid token type; access token required.")
         return payload
 
-    def decode_refresh_token(self, token: str) -> Dict[str, Any]:
+    def decode_refresh_token(self, token: str) -> dict[str, Any]:
         """Validate refresh token signature, expiry, and token type."""
         payload = self._decode(token)
         if payload.get("type") != "refresh":
             raise AuthenticationError("Invalid token type; refresh token required.")
         return payload
 
-    def _decode(self, token: str) -> Dict[str, Any]:
+    def _decode(self, token: str) -> dict[str, Any]:
         try:
-            decoded: Dict[str, Any] = jwt.decode(
+            decoded: dict[str, Any] = jwt.decode(
                 token,
                 self._secret_key,
                 algorithms=[self._algorithm],

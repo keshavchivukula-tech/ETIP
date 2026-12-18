@@ -1,7 +1,5 @@
 """Concrete EmbeddingProvider adapters for Ollama and OpenAI-compatible APIs."""
 
-from typing import List
-
 import httpx
 
 
@@ -14,7 +12,7 @@ class OllamaEmbeddingAdapter:
         self._base_url = base_url.rstrip("/")
         self.dimension = dimension
 
-    async def embed_texts(self, texts: List[str], model: str) -> List[List[float]]:
+    async def embed_texts(self, texts: list[str], model: str) -> list[list[float]]:
         if not texts:
             return []
         async with httpx.AsyncClient(timeout=120.0) as client:
@@ -45,7 +43,7 @@ class OpenAIEmbeddingAdapter:
         self.is_local = is_local
         self.dimension = dimension
 
-    async def embed_texts(self, texts: List[str], model: str) -> List[List[float]]:
+    async def embed_texts(self, texts: list[str], model: str) -> list[list[float]]:
         if not texts:
             return []
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}

@@ -1,7 +1,6 @@
 """Pure-Python Tender lifecycle state machine enforcing controlled stage transitions."""
 
 from enum import Enum
-from typing import Dict, FrozenSet
 
 from app.core.exceptions import ConflictError
 
@@ -22,7 +21,7 @@ class TenderStatus(str, Enum):
     CANCELLED = "CANCELLED"
 
 
-ALLOWED_TRANSITIONS: Dict[TenderStatus, FrozenSet[TenderStatus]] = {
+ALLOWED_TRANSITIONS: dict[TenderStatus, frozenset[TenderStatus]] = {
     TenderStatus.INTAKE: frozenset({TenderStatus.DOCS_PROCESSED, TenderStatus.CANCELLED}),
     TenderStatus.DOCS_PROCESSED: frozenset({TenderStatus.ANALYSIS_REVIEW, TenderStatus.CANCELLED}),
     TenderStatus.ANALYSIS_REVIEW: frozenset({TenderStatus.BID_ASSESSMENT, TenderStatus.CANCELLED}),

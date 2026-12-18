@@ -1,7 +1,7 @@
 """DOCX and XLSX document exporters for Compliance Matrix and Technical Proposals."""
 
 import io
-from typing import Iterable, List
+from collections.abc import Iterable
 
 from app.modules.proposal.schemas import ComplianceItemResponse
 from app.modules.proposal.validator import escape_spreadsheet_cell
@@ -74,7 +74,7 @@ def export_proposal_docx(
     client_name: str,
     proposal_title: str,
     version_no: int,
-    sections: List[tuple[str, str, str]],
+    sections: list[tuple[str, str, str]],
 ) -> bytes:
     """Generate a structured branded Word (.docx) technical proposal."""
     import docx
@@ -82,7 +82,9 @@ def export_proposal_docx(
     doc = docx.Document()
     doc.add_heading(proposal_title, level=0)
     meta = doc.add_paragraph()
-    meta.add_run(f"Tender Code: {tender_code} | Client: {client_name} | Version: v{version_no}").italic = True
+    meta.add_run(
+        f"Tender Code: {tender_code} | Client: {client_name} | Version: v{version_no}"
+    ).italic = True
     doc.add_paragraph("Prepared by Espirit Technologies Pvt. Ltd. (ETIP)")
     doc.add_page_break()
 
@@ -90,7 +92,9 @@ def export_proposal_docx(
         doc.add_heading(f"{idx}. {title}", level=1)
         if grounding_status != "PASSED":
             warn = doc.add_paragraph()
-            run = warn.add_run(f"[Grounding Status: {grounding_status} - Reviewer Attention Required]")
+            run = warn.add_run(
+                f"[Grounding Status: {grounding_status} - Reviewer Attention Required]"
+            )
             run.bold = True
         for para in (content_md or "").split("\n\n"):
             cleaned = para.strip()

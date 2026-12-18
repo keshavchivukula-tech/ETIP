@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from app.core.exceptions import PolicyViolationError
 from app.ports.llm import LLMMessage, LLMProvider, LLMResponse
@@ -17,8 +17,8 @@ class AIPolicy(str, Enum):
 class RouteSelection:
     provider: LLMProvider
     model: str
-    fallback_provider: Optional[LLMProvider] = None
-    fallback_model: Optional[str] = None
+    fallback_provider: LLMProvider | None = None
+    fallback_model: str | None = None
     temperature: float = 0.1
     max_tokens: int = 2048
 
@@ -44,8 +44,8 @@ class LLMGateway:
         *,
         route: RouteSelection,
         ai_policy: AIPolicy,
-        messages: List[LLMMessage],
-        json_schema: Optional[Dict[str, Any]] = None,
+        messages: list[LLMMessage],
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         """Execute LLM call with policy check and optional policy-safe fallback."""
         self.validate_provider_for_policy(route.provider, ai_policy)

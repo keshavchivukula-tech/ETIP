@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -16,9 +16,9 @@ class ComplianceStatus(str, Enum):
 
 
 class ComplianceItemUpdateRequest(BaseModel):
-    compliance_status: Optional[ComplianceStatus] = None
-    response_text: Optional[str] = None
-    evidence_refs_json: Optional[List[Dict[str, Any]]] = None
+    compliance_status: ComplianceStatus | None = None
+    response_text: str | None = None
+    evidence_refs_json: list[dict[str, Any]] | None = None
     sign_off: bool = False
 
 
@@ -28,14 +28,14 @@ class ComplianceItemResponse(BaseModel):
     requirement_id: UUID
     req_code: str
     requirement_title: str
-    source_page_number: Optional[int]
+    source_page_number: int | None
     source_clause_ref: str
     is_mandatory: bool
     compliance_status: str
     response_text: str
-    evidence_refs_json: List[Dict[str, Any]]
-    signed_off_by: Optional[UUID]
-    signed_off_at: Optional[datetime]
+    evidence_refs_json: list[dict[str, Any]]
+    signed_off_by: UUID | None
+    signed_off_at: datetime | None
 
 
 class ProposalSectionCreateInput(BaseModel):
@@ -46,12 +46,12 @@ class ProposalSectionCreateInput(BaseModel):
 class ProposalVersionCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=255)
     template_code: str = Field(default="ESPIRIT_STD", max_length=64)
-    sections: Optional[List[ProposalSectionCreateInput]] = None
+    sections: list[ProposalSectionCreateInput] | None = None
 
 
 class ProposalSectionUpdateRequest(BaseModel):
-    section_title: Optional[str] = Field(default=None, min_length=2, max_length=255)
-    content_md: Optional[str] = None
+    section_title: str | None = Field(default=None, min_length=2, max_length=255)
+    content_md: str | None = None
     mark_reviewed: bool = False
 
 
@@ -60,10 +60,10 @@ class ProposalSectionResponse(BaseModel):
     section_order: int
     section_title: str
     content_md: str
-    citations_json: List[Dict[str, Any]]
+    citations_json: list[dict[str, Any]]
     grounding_status: str
     review_status: str
-    reviewed_by: Optional[UUID]
+    reviewed_by: UUID | None
 
 
 class ProposalVersionResponse(BaseModel):
@@ -73,6 +73,6 @@ class ProposalVersionResponse(BaseModel):
     title: str
     template_code: str
     is_locked: bool
-    locked_at: Optional[datetime]
-    sections: List[ProposalSectionResponse]
+    locked_at: datetime | None
+    sections: list[ProposalSectionResponse]
     created_at: datetime

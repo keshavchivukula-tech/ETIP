@@ -1,6 +1,5 @@
 """FastAPI routers for Module 17: AI Provider & System Configuration."""
 
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -28,12 +27,12 @@ from app.ports.auth import AuthenticatedUser
 config_router = APIRouter(prefix="/config", tags=["AI & System Configuration"])
 
 
-@config_router.get("/ai-providers", response_model=List[AIProviderResponse])
+@config_router.get("/ai-providers", response_model=list[AIProviderResponse])
 async def list_ai_providers(
     _: AuthenticatedUser = Depends(require_roles(RoleCode.ADMIN)),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[AIProviderResponse]:
+) -> list[AIProviderResponse]:
     return await ConfigService(db, settings).list_providers()
 
 
@@ -98,12 +97,12 @@ async def test_ai_provider(
     return result
 
 
-@config_router.get("/ai-routes", response_model=List[AITaskRouteResponse])
+@config_router.get("/ai-routes", response_model=list[AITaskRouteResponse])
 async def list_ai_routes(
     _: AuthenticatedUser = Depends(require_roles(RoleCode.ADMIN)),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[AITaskRouteResponse]:
+) -> list[AITaskRouteResponse]:
     routes = await ConfigService(db, settings).list_routes()
     return [
         AITaskRouteResponse(

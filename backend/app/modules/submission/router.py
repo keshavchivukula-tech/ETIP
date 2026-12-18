@@ -67,7 +67,10 @@ async def build_submission_package(
         entity_type="submission_package",
         entity_id=str(pkg.id),
         tender_id=tender_id,
-        after_json={"version_no": pkg.version_no, "artifacts": pkg.manifest_json.get("artifacts", [])},
+        after_json={
+            "version_no": pkg.version_no,
+            "artifacts": pkg.manifest_json.get("artifacts", []),
+        },
         ip_address=request.client.host if request.client else "unknown",
     )
     await db.commit()

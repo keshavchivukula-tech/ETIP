@@ -1,6 +1,5 @@
 """FastAPI router for Module 8: AI-Powered Capability Matching."""
 
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -15,7 +14,9 @@ from app.modules.matching.service import MatchingService
 from app.ports.auth import AuthenticatedUser
 from app.workers.ai_tasks import run_capability_matching_task
 
-matching_router = APIRouter(prefix="/tenders/{tender_id}/capability-matches", tags=["Capability Matching"])
+matching_router = APIRouter(
+    prefix="/tenders/{tender_id}/capability-matches", tags=["Capability Matching"]
+)
 
 
 @matching_router.post("/run", status_code=202)
@@ -42,12 +43,12 @@ async def trigger_capability_matching(
     return {"job_id": task.id, "status_url": f"/api/v1/jobs/{task.id}"}
 
 
-@matching_router.get("", response_model=List[CapabilityMatchResponse])
+@matching_router.get("", response_model=list[CapabilityMatchResponse])
 async def list_capability_matches(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> List[CapabilityMatchResponse]:
+) -> list[CapabilityMatchResponse]:
     return await MatchingService(db).list_matches(tender_id)
 
 

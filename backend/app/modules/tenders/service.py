@@ -2,7 +2,6 @@
 
 import base64
 import uuid
-from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import and_, select
@@ -73,7 +72,7 @@ class TenderService:
             updated_at=tender.updated_at,
         )
 
-    async def list_tenders(self, status: Optional[str] = None) -> List[Tender]:
+    async def list_tenders(self, status: str | None = None) -> list[Tender]:
         stmt = select(Tender).order_by(Tender.updated_at.desc())
         if status:
             stmt = stmt.where(Tender.status == status)
@@ -161,8 +160,8 @@ class TenderService:
         raw_bytes: bytes,
         doc_category: DocCategory,
         user_id: UUID,
-        parent_doc_id: Optional[UUID] = None,
-    ) -> List[TenderDocument]:
+        parent_doc_id: UUID | None = None,
+    ) -> list[TenderDocument]:
         await self.get_tender(tender_id)
         max_bytes = self._settings.MAX_UPLOAD_MB * 1024 * 1024
         entries = safe_unpack_upload(filename, raw_bytes, max_bytes=max_bytes)
@@ -178,11 +177,13 @@ class TenderService:
                 )
             ).scalar_one_or_none()
             if not parent:
-                raise ValidationError("Parent document for versioning was not found in this tender.")
+                raise ValidationError(
+                    "Parent document for versioning was not found in this tender."
+                )
             version_no = parent.version_no + 1
 
         storage = S3MinIOBlobStorage(self._settings)
-        saved_docs: List[TenderDocument] = []
+        saved_docs: list[TenderDocument] = []
         for entry in entries:
             doc_id = uuid.uuid4()
             key = f"tenders/{tender_id}/raw/{doc_id}_{entry.filename}"
@@ -240,7 +241,7 @@ class TenderService:
             .all()
         )
 
-        image_b64: Optional[str] = None
+        image_b64: str | None = None
         if include_image and doc.filename.lower().endswith(".pdf") and page_number >= 1:
             try:
                 import fitz

@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -27,12 +27,12 @@ class ComplianceItem(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         String(40), default="COMPLIANT_WITH_CLARIFICATION", nullable=False
     )  # COMPLIANT | PARTIALLY_COMPLIANT | COMPLIANT_WITH_CLARIFICATION | NON_COMPLIANT
     response_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    evidence_refs_json: Mapped[List[Dict[str, Any]]] = mapped_column(
+    evidence_refs_json: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, default=list, nullable=False
     )
-    owner_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
-    signed_off_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
-    signed_off_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    signed_off_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    signed_off_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class ProposalVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -45,11 +45,11 @@ class ProposalVersion(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     template_code: Mapped[str] = mapped_column(String(64), default="ESPIRIT_STD", nullable=False)
     is_locked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    locked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    locked_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    locked_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
-    sections: Mapped[List["ProposalSection"]] = relationship(
+    sections: Mapped[list["ProposalSection"]] = relationship(
         back_populates="proposal_version",
         cascade="all, delete-orphan",
         order_by="ProposalSection.section_order.asc()",
@@ -69,7 +69,7 @@ class ProposalSection(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     section_order: Mapped[int] = mapped_column(Integer, nullable=False)
     section_title: Mapped[str] = mapped_column(String(255), nullable=False)
     content_md: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    citations_json: Mapped[List[Dict[str, Any]]] = mapped_column(
+    citations_json: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, default=list, nullable=False
     )
     grounding_status: Mapped[str] = mapped_column(
@@ -78,6 +78,6 @@ class ProposalSection(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     review_status: Mapped[str] = mapped_column(
         String(24), default="DRAFT", nullable=False
     )  # DRAFT | AI_SUGGESTED | REVIEWED
-    reviewed_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
     proposal_version: Mapped[ProposalVersion] = relationship(back_populates="sections")

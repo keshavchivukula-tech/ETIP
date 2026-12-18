@@ -2,7 +2,6 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -18,9 +17,9 @@ class RateCardItemInput(BaseModel):
 class RateCardCreateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     currency: str = Field(default="INR", min_length=3, max_length=3)
-    effective_from: Optional[date] = None
-    effective_to: Optional[date] = None
-    items: List[RateCardItemInput] = Field(min_length=1)
+    effective_from: date | None = None
+    effective_to: date | None = None
+    items: list[RateCardItemInput] = Field(min_length=1)
 
 
 class RateCardItemResponse(BaseModel):
@@ -35,10 +34,10 @@ class RateCardResponse(BaseModel):
     id: UUID
     name: str
     currency: str
-    effective_from: Optional[date]
-    effective_to: Optional[date]
+    effective_from: date | None
+    effective_to: date | None
     is_active: bool
-    items: List[RateCardItemResponse]
+    items: list[RateCardItemResponse]
 
 
 class WBSEffortItemInput(BaseModel):
@@ -65,7 +64,7 @@ class WBSEffortResponse(BaseModel):
 
 class CommercialCalculateRequest(BaseModel):
     rate_card_id: UUID
-    pricing_model: Optional[str] = None
+    pricing_model: str | None = None
     overhead_pct: Decimal = Field(default=Decimal("10.00"), ge=0, le=100)
     contingency_pct: Decimal = Field(default=Decimal("5.00"), ge=0, le=100)
     discount_pct: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
@@ -74,7 +73,7 @@ class CommercialCalculateRequest(BaseModel):
 
 class CommercialLineItemResponse(BaseModel):
     id: UUID
-    wbs_item_id: Optional[UUID]
+    wbs_item_id: UUID | None
     description: str
     quantity_hours: Decimal
     applied_cost_rate: Decimal
@@ -112,4 +111,4 @@ class CommercialDetailResponse(CommercialSummaryResponse):
     discount_amount: Decimal
     gross_margin_amount: Decimal
     gross_margin_pct: Decimal
-    line_items: List[CommercialLineItemResponse]
+    line_items: list[CommercialLineItemResponse]

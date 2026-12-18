@@ -1,6 +1,5 @@
 """FastAPI routers for Modules 5, 6, and 9: Requirements, Brief/Risks, and Bid/No-Bid."""
 
-from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -123,14 +122,14 @@ async def trigger_requirement_extraction(
     return {"job_id": task.id, "status_url": f"/api/v1/jobs/{task.id}"}
 
 
-@analysis_router.get("/requirements", response_model=List[RequirementResponse])
+@analysis_router.get("/requirements", response_model=list[RequirementResponse])
 async def list_requirements(
     tender_id: UUID,
-    category: Optional[str] = None,
+    category: str | None = None,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[RequirementResponse]:
+) -> list[RequirementResponse]:
     rows = await AnalysisService(db, settings).list_requirements(tender_id, category=category)
     return [_to_req(r) for r in rows]
 
@@ -196,14 +195,14 @@ async def trigger_brief_and_risks(
     return {"job_id": task.id, "status_url": f"/api/v1/jobs/{task.id}"}
 
 
-@analysis_router.get("/brief", response_model=Optional[TenderBriefResponse])
+@analysis_router.get("/brief", response_model=TenderBriefResponse | None)
 async def get_brief(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> Optional[TenderBriefResponse]:
-    brief: Optional[TenderBrief] = await AnalysisService(db, settings).get_brief(tender_id)
+) -> TenderBriefResponse | None:
+    brief: TenderBrief | None = await AnalysisService(db, settings).get_brief(tender_id)
     if not brief:
         return None
     return TenderBriefResponse(
@@ -248,13 +247,13 @@ async def update_brief(
     )
 
 
-@analysis_router.get("/risks", response_model=List[RiskResponse])
+@analysis_router.get("/risks", response_model=list[RiskResponse])
 async def list_risks(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[RiskResponse]:
+) -> list[RiskResponse]:
     rows = await AnalysisService(db, settings).list_risks(tender_id)
     return [_to_risk(r) for r in rows]
 
@@ -304,13 +303,13 @@ async def update_risk(
     return _to_risk(risk)
 
 
-@analysis_router.get("/bid-assessment", response_model=Optional[BidAssessmentResponse])
+@analysis_router.get("/bid-assessment", response_model=BidAssessmentResponse | None)
 async def get_bid_assessment(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> Optional[BidAssessmentResponse]:
+) -> BidAssessmentResponse | None:
     row = await AnalysisService(db, settings).get_latest_bid_assessment(tender_id)
     return _to_bid(row) if row else None
 

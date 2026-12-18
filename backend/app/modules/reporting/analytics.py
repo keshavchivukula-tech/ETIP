@@ -1,7 +1,7 @@
 """Pure-Python analytics helper for Module 15: Tender History & Conversion KPIs."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
 
 @dataclass(frozen=True)

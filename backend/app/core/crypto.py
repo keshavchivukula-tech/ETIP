@@ -2,7 +2,6 @@
 
 import base64
 import hashlib
-from typing import Optional
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -34,10 +33,12 @@ class SecretCipher:
         try:
             return self._fernet.decrypt(ciphertext.encode("utf-8")).decode("utf-8")
         except InvalidToken as exc:
-            raise ValueError("Unable to decrypt stored secret: invalid key or corrupted token.") from exc
+            raise ValueError(
+                "Unable to decrypt stored secret: invalid key or corrupted token."
+            ) from exc
 
 
-def mask_secret(secret: Optional[str], visible_tail: int = 4) -> str:
+def mask_secret(secret: str | None, visible_tail: int = 4) -> str:
     """Return a masked representation such as '****1234' for API responses and audit logs."""
     if not secret:
         return ""

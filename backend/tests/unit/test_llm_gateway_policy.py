@@ -1,5 +1,5 @@
 import unittest
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from app.adapters.llm.gateway import AIPolicy, LLMGateway, RouteSelection
 from app.core.exceptions import PolicyViolationError
@@ -15,18 +15,18 @@ class StubLLMProvider:
 
     async def generate(
         self,
-        messages: List[LLMMessage],
+        messages: list[LLMMessage],
         model: str,
         temperature: float = 0.1,
         max_tokens: int = 2048,
-        json_schema: Optional[Dict[str, Any]] = None,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         self.calls += 1
         if self.fail:
             raise RuntimeError("Provider down")
         return LLMResponse(content="ok", model=model, provider_name=self.provider_name)
 
-    async def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> dict[str, Any]:
         return {"ok": True}
 
 

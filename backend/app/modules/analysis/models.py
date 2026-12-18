@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -20,14 +20,14 @@ class TenderRequirement(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     req_code: Mapped[str] = mapped_column(String(32), nullable=False)
     category: Mapped[str] = mapped_column(
         String(40), index=True, nullable=False
-    )  # MANDATORY_ELIGIBILITY | TECHNICAL | FUNCTIONAL | DELIVERY_TIMELINE | SLA_SUPPORT | SECURITY_COMPLIANCE | LEGAL | COMMERCIAL
+    )  # MANDATORY_ELIGIBILITY | TECHNICAL | FUNCTIONAL | DELIVERY_TIMELINE | SLA_SUPPORT | LEGAL
     is_mandatory: Mapped[bool] = mapped_column(Boolean, default=False, index=True, nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    source_document_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    source_document_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tender_documents.id", ondelete="SET NULL"), nullable=True
     )
-    source_page_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    source_page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     source_clause_ref: Mapped[str] = mapped_column(String(120), default="", nullable=False)
     verbatim_excerpt: Mapped[str] = mapped_column(Text, default="", nullable=False)
     verification_status: Mapped[str] = mapped_column(
@@ -37,26 +37,29 @@ class TenderRequirement(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         String(24), default="PENDING", nullable=False
     )  # PENDING | MET | NOT_MET | WAIVED
     needs_revalidation: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    verified_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
-    verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class TenderBrief(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "tender_briefs"
 
     tender_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenders.id", ondelete="CASCADE"), unique=True, nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("tenders.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
     )
     executive_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
     scope_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
     evaluation_criteria: Mapped[str] = mapped_column(Text, default="", nullable=False)
     submission_instructions: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    key_dates_json: Mapped[Dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    key_dates_json: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
     verification_status: Mapped[str] = mapped_column(
         String(24), default="AI_SUGGESTED", nullable=False
     )
-    verified_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
-    verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class TenderRisk(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -72,15 +75,15 @@ class TenderRisk(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
     severity: Mapped[str] = mapped_column(String(20), default="MEDIUM", nullable=False)
     likelihood: Mapped[str] = mapped_column(String(20), default="MEDIUM", nullable=False)
-    source_document_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    source_document_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tender_documents.id", ondelete="SET NULL"), nullable=True
     )
-    source_page_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    source_page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     mitigation_plan: Mapped[str] = mapped_column(Text, default="", nullable=False)
     verification_status: Mapped[str] = mapped_column(
         String(24), default="AI_SUGGESTED", nullable=False
     )
-    verified_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
 
 
 class BidAssessment(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -96,10 +99,10 @@ class BidAssessment(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     recommendation: Mapped[str] = mapped_column(String(24), default="NO_GO", nullable=False)
     decision: Mapped[str] = mapped_column(String(24), default="PENDING", nullable=False)
     exception_justification: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    decided_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
-    decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    score_items: Mapped[List["BidScoreItem"]] = relationship(
+    score_items: Mapped[list["BidScoreItem"]] = relationship(
         back_populates="assessment", cascade="all, delete-orphan", lazy="selectin"
     )
 

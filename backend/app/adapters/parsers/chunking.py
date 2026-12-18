@@ -1,7 +1,6 @@
 """Section-aware document chunker preserving page provenance and tables."""
 
 from dataclasses import dataclass
-from typing import List, Optional
 
 from app.ports.parser import ExtractedBlock
 
@@ -9,25 +8,25 @@ from app.ports.parser import ExtractedBlock
 @dataclass(frozen=True)
 class DocumentChunk:
     chunk_index: int
-    page_number: Optional[int]
+    page_number: int | None
     section_path: str
-    block_orders: List[int]
+    block_orders: list[int]
     text: str
 
 
 def chunk_blocks(
-    blocks: List[ExtractedBlock],
+    blocks: list[ExtractedBlock],
     *,
     max_chars: int = 2000,
     overlap_chars: int = 250,
-) -> List[DocumentChunk]:
+) -> list[DocumentChunk]:
     """Group extracted blocks into overlapping semantic chunks preserving page provenance."""
     if not blocks:
         return []
 
-    chunks: List[DocumentChunk] = []
-    buf_texts: List[str] = []
-    buf_orders: List[int] = []
+    chunks: list[DocumentChunk] = []
+    buf_texts: list[str] = []
+    buf_orders: list[int] = []
     buf_len = 0
     current_page = blocks[0].page_number
     current_section = blocks[0].section_path
@@ -58,7 +57,11 @@ def chunk_blocks(
 
         # Flush on section change or table boundary when buffer already has substantial text
         if buf_orders and (
-            (block.section_path and block.section_path != current_section and buf_len > max_chars // 3)
+            (
+                block.section_path
+                and block.section_path != current_section
+                and buf_len > max_chars // 3
+            )
             or (buf_len + len(text) > max_chars)
         ):
             flush_chunk()

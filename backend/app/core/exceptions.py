@@ -1,6 +1,6 @@
 """Domain and application exception hierarchy with unified API error codes."""
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 
 class ETIPException(Exception):
@@ -11,7 +11,7 @@ class ETIPException(Exception):
         code: str,
         message: str,
         status_code: int = 400,
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
@@ -41,15 +41,15 @@ class ResourceNotFoundError(ETIPException):
 
 
 class ConflictError(ETIPException):
-    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(self, message: str, details: dict[str, Any] | None = None) -> None:
         super().__init__(code="CONFLICT", message=message, status_code=409, details=details)
 
 
 class PolicyViolationError(ETIPException):
-    def __init__(self, code: str, message: str, details: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(self, code: str, message: str, details: dict[str, Any] | None = None) -> None:
         super().__init__(code=code, message=message, status_code=422, details=details)
 
 
 class ValidationError(ETIPException):
-    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(self, message: str, details: dict[str, Any] | None = None) -> None:
         super().__init__(code="VALIDATION_ERROR", message=message, status_code=422, details=details)

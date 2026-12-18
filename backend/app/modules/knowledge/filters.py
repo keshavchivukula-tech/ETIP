@@ -1,10 +1,11 @@
 """Pure-Python expiry and hybrid-retrieval filter helpers for Module 7."""
 
+from collections.abc import Iterable
 from datetime import date, timedelta
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any
 
 
-def is_item_expired(valid_until: Optional[date], as_of: Optional[date] = None) -> bool:
+def is_item_expired(valid_until: date | None, as_of: date | None = None) -> bool:
     """Return True if a certification/policy has passed its valid_until date."""
     if valid_until is None:
         return False
@@ -13,9 +14,9 @@ def is_item_expired(valid_until: Optional[date], as_of: Optional[date] = None) -
 
 
 def is_item_expiring_soon(
-    valid_until: Optional[date],
+    valid_until: date | None,
     within_days: int = 60,
-    as_of: Optional[date] = None,
+    as_of: date | None = None,
 ) -> bool:
     """Return True if valid_until falls between today and today + within_days."""
     if valid_until is None:
@@ -27,11 +28,11 @@ def is_item_expiring_soon(
 def build_qdrant_knowledge_filter(
     *,
     eligible_item_ids: Iterable[str],
-    item_types: Optional[List[str]] = None,
-) -> Dict[str, Any]:
+    item_types: list[str] | None = None,
+) -> dict[str, Any]:
     """Build Qdrant payload filter constraining vector hits to active PG-approved items."""
     ids = [str(i) for i in eligible_item_ids]
-    filters: Dict[str, Any] = {"knowledge_item_id": ids}
+    filters: dict[str, Any] = {"knowledge_item_id": ids}
     if item_types:
         filters["item_type"] = item_types
     return filters

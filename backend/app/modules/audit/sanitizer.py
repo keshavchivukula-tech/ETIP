@@ -1,6 +1,6 @@
 """Pure-Python audit payload sanitization helpers to prevent secret leakage in logs."""
 
-from typing import Any, Dict
+from typing import Any
 
 SENSITIVE_KEYS = frozenset(
     {
@@ -23,7 +23,7 @@ def sanitize_audit_payload(payload: Any) -> Any:
     if payload is None:
         return None
     if isinstance(payload, dict):
-        sanitized: Dict[str, Any] = {}
+        sanitized: dict[str, Any] = {}
         for key, value in payload.items():
             if str(key).lower() in SENSITIVE_KEYS:
                 sanitized[key] = "***REDACTED***"

@@ -1,6 +1,5 @@
 """FastAPI routers for Modules 10 and 11: Compliance Matrix & Technical Proposals."""
 
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -28,31 +27,29 @@ from app.workers.ai_tasks import draft_proposal_section_task
 proposal_router = APIRouter(prefix="/tenders/{tender_id}", tags=["Compliance & Proposal"])
 
 
-@proposal_router.post("/compliance-matrix/build", response_model=List[ComplianceItemResponse])
+@proposal_router.post("/compliance-matrix/build", response_model=list[ComplianceItemResponse])
 async def build_compliance_matrix(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(
         require_roles(RoleCode.ADMIN, RoleCode.TENDER_MANAGER, RoleCode.TECH_REVIEWER)
     ),
     db: AsyncSession = Depends(get_db),
-) -> List[ComplianceItemResponse]:
+) -> list[ComplianceItemResponse]:
     items = await ProposalService(db).build_compliance_matrix(tender_id)
     await db.commit()
     return items
 
 
-@proposal_router.get("/compliance-matrix", response_model=List[ComplianceItemResponse])
+@proposal_router.get("/compliance-matrix", response_model=list[ComplianceItemResponse])
 async def list_compliance_matrix(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> List[ComplianceItemResponse]:
+) -> list[ComplianceItemResponse]:
     return await ProposalService(db).list_compliance_matrix(tender_id)
 
 
-@proposal_router.patch(
-    "/compliance-matrix/{item_id}", response_model=ComplianceItemResponse
-)
+@proposal_router.patch("/compliance-matrix/{item_id}", response_model=ComplianceItemResponse)
 async def update_compliance_item(
     tender_id: UUID,
     item_id: UUID,
@@ -93,17 +90,19 @@ async def export_compliance_matrix(
         content=xlsx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={
-            "Content-Disposition": f'attachment; filename="{tender.tender_code}_compliance_matrix.xlsx"'
+            "Content-Disposition": (
+                f'attachment; filename="{tender.tender_code}_compliance_matrix.xlsx"'
+            )
         },
     )
 
 
-@proposal_router.get("/proposals", response_model=List[ProposalVersionResponse])
+@proposal_router.get("/proposals", response_model=list[ProposalVersionResponse])
 async def list_proposals(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> List[ProposalVersionResponse]:
+) -> list[ProposalVersionResponse]:
     return await ProposalService(db).list_proposals(tender_id)
 
 
@@ -199,14 +198,15 @@ async def export_proposal_word(
         proposal_title=version.title,
         version_no=version.version_no,
         sections=[
-            (s.section_title, s.content_md, s.grounding_status)
-            for s in (version.sections or [])
+            (s.section_title, s.content_md, s.grounding_status) for s in (version.sections or [])
         ],
     )
     return Response(
         content=docx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={
-            "Content-Disposition": f'attachment; filename="{tender.tender_code}_proposal_v{version.version_no}.docx"'
+            "Content-Disposition": (
+                f'attachment; filename="{tender.tender_code}_proposal_v{version.version_no}.docx"'
+            )
         },
     )

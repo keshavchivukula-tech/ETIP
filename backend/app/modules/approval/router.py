@@ -1,6 +1,5 @@
 """FastAPI router for Module 13: Proposal Review, Approval Gates, and Comments."""
 
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -53,7 +52,7 @@ def _to_comment(c: ReviewComment) -> ReviewCommentResponse:
     )
 
 
-@approval_router.post("/approvals/submit", response_model=List[ApprovalRequestResponse])
+@approval_router.post("/approvals/submit", response_model=list[ApprovalRequestResponse])
 async def submit_for_approval(
     tender_id: UUID,
     payload: ApprovalSubmitRequest,
@@ -62,7 +61,7 @@ async def submit_for_approval(
         require_roles(RoleCode.ADMIN, RoleCode.TENDER_MANAGER)
     ),
     db: AsyncSession = Depends(get_db),
-) -> List[ApprovalRequestResponse]:
+) -> list[ApprovalRequestResponse]:
     rows = await ApprovalService(db).submit_for_approval(tender_id, payload)
     await AuditService(db).record(
         actor_user_id=current_user.user_id,
@@ -77,12 +76,12 @@ async def submit_for_approval(
     return [_to_approval(r) for r in rows]
 
 
-@approval_router.get("/approvals", response_model=List[ApprovalRequestResponse])
+@approval_router.get("/approvals", response_model=list[ApprovalRequestResponse])
 async def list_approvals(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> List[ApprovalRequestResponse]:
+) -> list[ApprovalRequestResponse]:
     rows = await ApprovalService(db).list_approvals(tender_id)
     return [_to_approval(r) for r in rows]
 
@@ -121,12 +120,12 @@ async def decide_approval_stage(
     return _to_approval(updated)
 
 
-@approval_router.get("/comments", response_model=List[ReviewCommentResponse])
+@approval_router.get("/comments", response_model=list[ReviewCommentResponse])
 async def list_comments(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> List[ReviewCommentResponse]:
+) -> list[ReviewCommentResponse]:
     rows = await ApprovalService(db).list_comments(tender_id)
     return [_to_comment(c) for c in rows]
 

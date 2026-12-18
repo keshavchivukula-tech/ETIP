@@ -1,7 +1,7 @@
 """Service layer for Modules 10 and 11: Compliance Matrix and Technical Proposals."""
 
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Set
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -49,7 +49,7 @@ class ProposalService:
         return tender
 
     # --- Module 10: Compliance Matrix ---
-    async def build_compliance_matrix(self, tender_id: UUID) -> List[ComplianceItemResponse]:
+    async def build_compliance_matrix(self, tender_id: UUID) -> list[ComplianceItemResponse]:
         await self.get_tender(tender_id)
         reqs = list(
             (
@@ -99,7 +99,7 @@ class ProposalService:
             else:
                 status = ComplianceStatus.COMPLIANT_WITH_CLARIFICATION.value
 
-            refs: List[Dict[str, Any]] = []
+            refs: list[dict[str, Any]] = []
             if match:
                 for kid in match.cited_knowledge_item_ids or []:
                     refs.append({"knowledge_item_id": kid, "title": kr_titles.get(kid, kid)})
@@ -116,7 +116,7 @@ class ProposalService:
         await self._db.flush()
         return await self.list_compliance_matrix(tender_id)
 
-    async def list_compliance_matrix(self, tender_id: UUID) -> List[ComplianceItemResponse]:
+    async def list_compliance_matrix(self, tender_id: UUID) -> list[ComplianceItemResponse]:
         await self.get_tender(tender_id)
         stmt = (
             select(ComplianceItem, TenderRequirement)
@@ -170,7 +170,7 @@ class ProposalService:
             item.evidence_refs_json = payload.evidence_refs_json
         if payload.sign_off:
             item.signed_off_by = user_id
-            item.signed_off_at = datetime.now(timezone.utc)
+            item.signed_off_at = datetime.now(UTC)
         await self._db.flush()
         await self._db.refresh(item)
         return ComplianceItemResponse(
@@ -190,7 +190,7 @@ class ProposalService:
         )
 
     # --- Module 11: Technical Proposal Generation ---
-    async def list_proposals(self, tender_id: UUID) -> List[ProposalVersionResponse]:
+    async def list_proposals(self, tender_id: UUID) -> list[ProposalVersionResponse]:
         await self.get_tender(tender_id)
         rows = list(
             (
@@ -285,7 +285,7 @@ class ProposalService:
             sec.section_title = payload.section_title.strip()
         if payload.content_md is not None:
             sec.content_md = payload.content_md
-            active_kr_ids: Set[str] = {
+            active_kr_ids: set[str] = {
                 str(kid)
                 for kid in (
                     await self._db.execute(
@@ -299,9 +299,7 @@ class ProposalService:
                 content_md=sec.content_md, allowed_kr_ids=active_kr_ids
             )
             sec.grounding_status = check.grounding_status
-            sec.citations_json = [
-                {"knowledge_item_id": k} for k in check.valid_kr_ids
-            ]
+            sec.citations_json = [{"knowledge_item_id": k} for k in check.valid_kr_ids]
 
         if payload.mark_reviewed:
             sec.review_status = "REVIEWED"

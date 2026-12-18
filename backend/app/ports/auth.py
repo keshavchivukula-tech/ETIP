@@ -1,7 +1,7 @@
 """Authentication provider port definitions."""
 
 from dataclasses import dataclass
-from typing import List, Protocol
+from typing import Protocol
 from uuid import UUID
 
 
@@ -10,7 +10,7 @@ class AuthenticatedUser:
     user_id: UUID
     email: str
     full_name: str
-    roles: List[str]
+    roles: list[str]
     is_active: bool
 
 
@@ -18,7 +18,7 @@ class AuthenticatedUser:
 class TokenPair:
     access_token: str
     refresh_token: str
-    token_type: str = "bearer"
+    token_type: str = "bearer"  # noqa: S105
     expires_in: int = 900
 
 

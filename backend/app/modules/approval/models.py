@@ -2,7 +2,6 @@
 
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import UUID
@@ -20,18 +19,20 @@ class ApprovalRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     stage: Mapped[str] = mapped_column(
         String(32), nullable=False
     )  # TECHNICAL | DELIVERY | COMMERCIAL | MANAGEMENT_FINAL
-    proposal_version_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    proposal_version_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("proposal_versions.id", ondelete="SET NULL"), nullable=True
     )
-    commercial_snapshot_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("commercial_snapshots.id", ondelete="SET NULL"), nullable=True
+    commercial_snapshot_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("commercial_snapshots.id", ondelete="SET NULL"),
+        nullable=True,
     )
     status: Mapped[str] = mapped_column(
         String(24), default="PENDING", index=True, nullable=False
     )  # PENDING | APPROVED | CHANGES_REQUESTED | REJECTED
     assigned_role: Mapped[str] = mapped_column(String(40), nullable=False)
-    decided_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
-    decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     comments: Mapped[str] = mapped_column(Text, default="", nullable=False)
 
 

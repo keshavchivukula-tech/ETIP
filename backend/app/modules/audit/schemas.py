@@ -1,7 +1,7 @@
 """Pydantic schemas for Module 18: Audit Logs & AI Usage Monitoring."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -10,20 +10,20 @@ from pydantic import BaseModel
 class AuditLogResponse(BaseModel):
     id: UUID
     occurred_at: datetime
-    actor_user_id: Optional[UUID]
-    actor_roles: List[str]
+    actor_user_id: UUID | None
+    actor_roles: list[str]
     action: str
     entity_type: str
     entity_id: str
-    tender_id: Optional[UUID]
-    before_json: Optional[Dict[str, Any]]
-    after_json: Optional[Dict[str, Any]]
+    tender_id: UUID | None
+    before_json: dict[str, Any] | None
+    after_json: dict[str, Any] | None
     ip_address: str
     correlation_id: str
 
 
 class PaginatedAuditLogs(BaseModel):
-    items: List[AuditLogResponse]
+    items: list[AuditLogResponse]
     total: int
     page: int
     page_size: int
@@ -32,10 +32,10 @@ class PaginatedAuditLogs(BaseModel):
 class AIUsageLogResponse(BaseModel):
     id: UUID
     occurred_at: datetime
-    tender_id: Optional[UUID]
-    user_id: Optional[UUID]
+    tender_id: UUID | None
+    user_id: UUID | None
     task_type: str
-    provider_id: Optional[UUID]
+    provider_id: UUID | None
     provider_name: str
     model_name: str
     prompt_tokens: int
@@ -43,11 +43,11 @@ class AIUsageLogResponse(BaseModel):
     latency_ms: int
     estimated_cost_usd: float
     status: str
-    error_code: Optional[str]
+    error_code: str | None
 
 
 class PaginatedAIUsageLogs(BaseModel):
-    items: List[AIUsageLogResponse]
+    items: list[AIUsageLogResponse]
     total: int
     page: int
     page_size: int
@@ -68,5 +68,5 @@ class AIUsageSummaryResponse(BaseModel):
     total_completion_tokens: int
     total_estimated_cost_usd: float
     avg_latency_ms: float
-    by_provider: List[AIUsageBreakdownItem]
-    by_task: List[AIUsageBreakdownItem]
+    by_provider: list[AIUsageBreakdownItem]
+    by_task: list[AIUsageBreakdownItem]

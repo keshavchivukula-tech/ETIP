@@ -1,6 +1,5 @@
 """FastAPI routers for Module 12: Rate Cards, WBS Effort, and Role-Isolated Commercials."""
 
-from typing import List, Union
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -26,14 +25,14 @@ from app.ports.auth import AuthenticatedUser
 commercial_router = APIRouter(tags=["Effort & Commercial Pricing"])
 
 
-@commercial_router.get("/rate-cards", response_model=List[RateCardResponse])
+@commercial_router.get("/rate-cards", response_model=list[RateCardResponse])
 async def list_rate_cards(
     _: AuthenticatedUser = Depends(
         require_roles(RoleCode.ADMIN, RoleCode.COMMERCIAL_REVIEWER, RoleCode.MGMT_APPROVER)
     ),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[RateCardResponse]:
+) -> list[RateCardResponse]:
     return await CommercialService(db, settings).list_rate_cards()
 
 
@@ -64,7 +63,7 @@ async def create_rate_card(
     return created
 
 
-@commercial_router.get("/tenders/{tender_id}/wbs", response_model=List[WBSEffortResponse])
+@commercial_router.get("/tenders/{tender_id}/wbs", response_model=list[WBSEffortResponse])
 async def list_wbs_effort(
     tender_id: UUID,
     _: AuthenticatedUser = Depends(
@@ -78,23 +77,21 @@ async def list_wbs_effort(
     ),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[WBSEffortResponse]:
+) -> list[WBSEffortResponse]:
     return await CommercialService(db, settings).list_wbs(tender_id)
 
 
-@commercial_router.put("/tenders/{tender_id}/wbs", response_model=List[WBSEffortResponse])
+@commercial_router.put("/tenders/{tender_id}/wbs", response_model=list[WBSEffortResponse])
 async def replace_wbs_effort(
     tender_id: UUID,
-    items: List[WBSEffortItemInput],
+    items: list[WBSEffortItemInput],
     current_user: AuthenticatedUser = Depends(
         require_roles(RoleCode.ADMIN, RoleCode.DELIVERY_PM, RoleCode.COMMERCIAL_REVIEWER)
     ),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[WBSEffortResponse]:
-    rows = await CommercialService(db, settings).replace_wbs(
-        tender_id, items, current_user.user_id
-    )
+) -> list[WBSEffortResponse]:
+    rows = await CommercialService(db, settings).replace_wbs(tender_id, items, current_user.user_id)
     await db.commit()
     return rows
 
@@ -131,13 +128,14 @@ async def calculate_commercials(
     )
     await db.commit()
     res = serialize_snapshot_for_role(snapshot, include_details=True)
-    assert isinstance(res, CommercialDetailResponse)
+    if not isinstance(res, CommercialDetailResponse):
+        raise TypeError("Expected CommercialDetailResponse")
     return res
 
 
 @commercial_router.get(
     "/tenders/{tender_id}/commercials/snapshots",
-    response_model=List[Union[CommercialDetailResponse, CommercialSummaryResponse]],
+    response_model=list[CommercialDetailResponse | CommercialSummaryResponse],
 )
 async def list_commercial_snapshots(
     tender_id: UUID,
@@ -151,7 +149,7 @@ async def list_commercial_snapshots(
     ),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[Union[CommercialDetailResponse, CommercialSummaryResponse]]:
+) -> list[CommercialDetailResponse | CommercialSummaryResponse]:
     include_details = any(
         r in current_user.roles
         for r in (RoleCode.COMMERCIAL_REVIEWER.value, RoleCode.MGMT_APPROVER.value)

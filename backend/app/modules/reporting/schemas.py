@@ -2,7 +2,6 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -19,7 +18,7 @@ class TenderOutcomeRequest(BaseModel):
     outcome: TenderOutcome
     outcome_notes: str = Field(default="", max_length=3000)
     promote_lesson_to_knowledge: bool = False
-    lesson_title: Optional[str] = Field(default=None, max_length=255)
+    lesson_title: str | None = Field(default=None, max_length=255)
 
 
 class UpcomingDeadlineItem(BaseModel):
@@ -41,13 +40,13 @@ class PendingApprovalItem(BaseModel):
 
 class DashboardOverviewResponse(BaseModel):
     active_tenders_count: int
-    tenders_by_stage: Dict[str, int]
-    upcoming_deadlines_7d: List[UpcomingDeadlineItem]
-    pending_approvals_for_me: List[PendingApprovalItem]
+    tenders_by_stage: dict[str, int]
+    upcoming_deadlines_7d: list[UpcomingDeadlineItem]
+    pending_approvals_for_me: list[PendingApprovalItem]
     missing_evidence_count: int
     expiring_certs_60d_count: int
     win_rate_pct: float
-    pipeline_bid_total: Optional[str] = None  # Hidden from non-commercial roles
+    pipeline_bid_total: str | None = None  # Hidden from non-commercial roles
 
 
 class TenderHistoryItem(BaseModel):
@@ -57,7 +56,7 @@ class TenderHistoryItem(BaseModel):
     client_name: str
     client_sector: str
     status: str
-    outcome: Optional[str]
+    outcome: str | None
     outcome_notes: str
     currency: str
     pricing_model: str
@@ -76,4 +75,4 @@ class TenderHistoryKPIResponse(BaseModel):
 
 class TenderHistoryResponse(BaseModel):
     kpis: TenderHistoryKPIResponse
-    items: List[TenderHistoryItem]
+    items: list[TenderHistoryItem]

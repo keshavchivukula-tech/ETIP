@@ -1,6 +1,5 @@
 """FastAPI routers for Module 7: Espirit Knowledge Repository."""
 
-from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
@@ -28,18 +27,16 @@ from app.workers.ingestion import index_knowledge_file_task
 knowledge_router = APIRouter(prefix="/knowledge", tags=["Espirit Knowledge Repository"])
 
 
-@knowledge_router.get("/items", response_model=List[KnowledgeItemResponse])
+@knowledge_router.get("/items", response_model=list[KnowledgeItemResponse])
 async def list_knowledge_items(
-    item_type: Optional[str] = None,
-    status: Optional[str] = "ACTIVE",
-    q: Optional[str] = None,
+    item_type: str | None = None,
+    status: str | None = "ACTIVE",
+    q: str | None = None,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[KnowledgeItemResponse]:
-    items = await KnowledgeService(db, settings).list_items(
-        item_type=item_type, status=status, q=q
-    )
+) -> list[KnowledgeItemResponse]:
+    items = await KnowledgeService(db, settings).list_items(item_type=item_type, status=status, q=q)
     return [KnowledgeService.to_item_response(i) for i in items]
 
 
@@ -93,7 +90,7 @@ async def update_knowledge_item(
 
 
 @knowledge_router.post(
-    "/items/{item_id}/files", response_model=List[KnowledgeFileResponse], status_code=202
+    "/items/{item_id}/files", response_model=list[KnowledgeFileResponse], status_code=202
 )
 async def upload_knowledge_file(
     item_id: UUID,
@@ -104,7 +101,7 @@ async def upload_knowledge_file(
     ),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[KnowledgeFileResponse]:
+) -> list[KnowledgeFileResponse]:
     raw_bytes = await file.read()
     files = await KnowledgeService(db, settings).attach_file(
         item_id=item_id,
@@ -142,13 +139,13 @@ async def upload_knowledge_file(
     ]
 
 
-@knowledge_router.get("/expiring", response_model=List[KnowledgeItemResponse])
+@knowledge_router.get("/expiring", response_model=list[KnowledgeItemResponse])
 async def list_expiring_knowledge(
     within_days: int = Query(default=60, ge=1, le=365),
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[KnowledgeItemResponse]:
+) -> list[KnowledgeItemResponse]:
     items = await KnowledgeService(db, settings).list_expiring_items(within_days=within_days)
     return [KnowledgeService.to_item_response(i) for i in items]
 
@@ -163,13 +160,13 @@ async def search_knowledge(
     return await KnowledgeService(db, settings).hybrid_search(payload)
 
 
-@knowledge_router.get("/resources", response_model=List[ResourceProfileResponse])
+@knowledge_router.get("/resources", response_model=list[ResourceProfileResponse])
 async def list_resources(
-    skill: Optional[str] = None,
+    skill: str | None = None,
     _: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
-) -> List[ResourceProfileResponse]:
+) -> list[ResourceProfileResponse]:
     rows = await KnowledgeService(db, settings).list_resources(skill=skill)
     return [
         ResourceProfileResponse(
@@ -193,9 +190,7 @@ async def list_resources(
 async def create_resource(
     payload: ResourceProfileCreateRequest,
     request: Request,
-    current_user: AuthenticatedUser = Depends(
-        require_roles(RoleCode.ADMIN, RoleCode.DELIVERY_PM)
-    ),
+    current_user: AuthenticatedUser = Depends(require_roles(RoleCode.ADMIN, RoleCode.DELIVERY_PM)),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> ResourceProfileResponse:

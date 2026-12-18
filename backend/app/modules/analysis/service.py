@@ -1,7 +1,6 @@
 """Service layer for Modules 5, 6, and 9: Requirements, Brief/Risks, and Bid/No-Bid Gate."""
 
-from datetime import datetime, timezone
-from typing import List, Optional
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -55,8 +54,8 @@ class AnalysisService:
 
     # --- Module 5: Requirements ---
     async def list_requirements(
-        self, tender_id: UUID, category: Optional[str] = None
-    ) -> List[TenderRequirement]:
+        self, tender_id: UUID, category: str | None = None
+    ) -> list[TenderRequirement]:
         await self._ensure_tender(tender_id)
         stmt = (
             select(TenderRequirement)
@@ -86,8 +85,7 @@ class AnalysisService:
             tender_id=tender_id,
             req_code=req_code,
             category=payload.category.value,
-            is_mandatory=payload.is_mandatory
-            or payload.category.value == "MANDATORY_ELIGIBILITY",
+            is_mandatory=payload.is_mandatory or payload.category.value == "MANDATORY_ELIGIBILITY",
             title=payload.title.strip(),
             description=payload.description.strip(),
             source_document_id=payload.source_document_id,
@@ -96,7 +94,7 @@ class AnalysisService:
             verbatim_excerpt=payload.verbatim_excerpt.strip(),
             verification_status=VerificationStatus.MANUALLY_ADDED.value,
             verified_by=user_id,
-            verified_at=datetime.now(timezone.utc),
+            verified_at=datetime.now(UTC),
         )
         self._db.add(req)
         await self._db.flush()
@@ -143,7 +141,7 @@ class AnalysisService:
                 VerificationStatus.MODIFIED,
             }:
                 req.verified_by = user_id
-                req.verified_at = datetime.now(timezone.utc)
+                req.verified_at = datetime.now(UTC)
                 req.needs_revalidation = False
 
         await self._db.flush()
@@ -155,14 +153,16 @@ class AnalysisService:
             update(TenderRequirement)
             .where(
                 TenderRequirement.tender_id == tender_id,
-                TenderRequirement.verification_status.in_(["VERIFIED", "MODIFIED", "MANUALLY_ADDED"]),
+                TenderRequirement.verification_status.in_(
+                    ["VERIFIED", "MODIFIED", "MANUALLY_ADDED"]
+                ),
             )
             .values(needs_revalidation=True)
         )
-        return int(res.rowcount or 0)
+        return int(getattr(res, "rowcount", 0) or 0)
 
     # --- Module 6: Brief & Risks ---
-    async def get_brief(self, tender_id: UUID) -> Optional[TenderBrief]:
+    async def get_brief(self, tender_id: UUID) -> TenderBrief | None:
         await self._ensure_tender(tender_id)
         return (
             await self._db.execute(select(TenderBrief).where(TenderBrief.tender_id == tender_id))
@@ -190,12 +190,12 @@ class AnalysisService:
                 VerificationStatus.MODIFIED,
             }:
                 brief.verified_by = user_id
-                brief.verified_at = datetime.now(timezone.utc)
+                brief.verified_at = datetime.now(UTC)
         await self._db.flush()
         await self._db.refresh(brief)
         return brief
 
-    async def list_risks(self, tender_id: UUID) -> List[TenderRisk]:
+    async def list_risks(self, tender_id: UUID) -> list[TenderRisk]:
         await self._ensure_tender(tender_id)
         stmt = (
             select(TenderRisk)
@@ -231,7 +231,9 @@ class AnalysisService:
     ) -> TenderRisk:
         risk = (
             await self._db.execute(
-                select(TenderRisk).where(TenderRisk.id == risk_id, TenderRisk.tender_id == tender_id)
+                select(TenderRisk).where(
+                    TenderRisk.id == risk_id, TenderRisk.tender_id == tender_id
+                )
             )
         ).scalar_one_or_none()
         if not risk:
@@ -258,7 +260,7 @@ class AnalysisService:
         return risk
 
     # --- Module 9: Bid/No-Bid Assessment ---
-    async def get_latest_bid_assessment(self, tender_id: UUID) -> Optional[BidAssessment]:
+    async def get_latest_bid_assessment(self, tender_id: UUID) -> BidAssessment | None:
         await self._ensure_tender(tender_id)
         stmt = (
             select(BidAssessment)
@@ -353,7 +355,7 @@ class AnalysisService:
         assessment.decision = payload.decision.value
         assessment.exception_justification = payload.exception_justification.strip()
         assessment.decided_by = user_id
-        assessment.decided_at = datetime.now(timezone.utc)
+        assessment.decided_at = datetime.now(UTC)
         await self._db.flush()
         await self._db.refresh(assessment)
         return assessment
@@ -363,7 +365,10 @@ class AnalysisService:
         if assessment is None:
             raise PolicyViolationError(
                 code="BID_ASSESSMENT_MISSING",
-                message="A Bid/No-Bid assessment must be completed and approved before Proposal Drafting.",
+                message=(
+                    "A Bid/No-Bid assessment must be completed and approved "
+                    "before Proposal Drafting."
+                ),
             )
         verify_proposal_drafting_gate(
             decision=assessment.decision,

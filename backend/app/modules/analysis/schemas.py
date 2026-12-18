@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -30,27 +30,27 @@ class VerificationStatus(str, Enum):
 
 
 class RequirementCreateRequest(BaseModel):
-    req_code: Optional[str] = Field(default=None, max_length=32)
+    req_code: str | None = Field(default=None, max_length=32)
     category: RequirementCategory
     is_mandatory: bool = False
     title: str = Field(min_length=2, max_length=255)
     description: str = Field(default="")
-    source_document_id: Optional[UUID] = None
-    source_page_number: Optional[int] = Field(default=None, ge=1)
+    source_document_id: UUID | None = None
+    source_page_number: int | None = Field(default=None, ge=1)
     source_clause_ref: str = Field(default="", max_length=120)
     verbatim_excerpt: str = Field(default="")
 
 
 class RequirementUpdateRequest(BaseModel):
-    category: Optional[RequirementCategory] = None
-    is_mandatory: Optional[bool] = None
-    title: Optional[str] = Field(default=None, min_length=2, max_length=255)
-    description: Optional[str] = None
-    source_clause_ref: Optional[str] = None
-    source_page_number: Optional[int] = Field(default=None, ge=1)
-    verification_status: Optional[VerificationStatus] = None
-    eligibility_status: Optional[EligibilityStatus] = None
-    needs_revalidation: Optional[bool] = None
+    category: RequirementCategory | None = None
+    is_mandatory: bool | None = None
+    title: str | None = Field(default=None, min_length=2, max_length=255)
+    description: str | None = None
+    source_clause_ref: str | None = None
+    source_page_number: int | None = Field(default=None, ge=1)
+    verification_status: VerificationStatus | None = None
+    eligibility_status: EligibilityStatus | None = None
+    needs_revalidation: bool | None = None
 
 
 class RequirementResponse(BaseModel):
@@ -61,15 +61,15 @@ class RequirementResponse(BaseModel):
     is_mandatory: bool
     title: str
     description: str
-    source_document_id: Optional[UUID]
-    source_page_number: Optional[int]
+    source_document_id: UUID | None
+    source_page_number: int | None
     source_clause_ref: str
     verbatim_excerpt: str
     verification_status: str
     eligibility_status: str
     needs_revalidation: bool
-    verified_by: Optional[UUID]
-    verified_at: Optional[datetime]
+    verified_by: UUID | None
+    verified_at: datetime | None
 
 
 class TenderBriefResponse(BaseModel):
@@ -79,18 +79,18 @@ class TenderBriefResponse(BaseModel):
     scope_summary: str
     evaluation_criteria: str
     submission_instructions: str
-    key_dates_json: Dict[str, Any]
+    key_dates_json: dict[str, Any]
     verification_status: str
-    verified_by: Optional[UUID]
-    verified_at: Optional[datetime]
+    verified_by: UUID | None
+    verified_at: datetime | None
 
 
 class TenderBriefUpdateRequest(BaseModel):
-    executive_summary: Optional[str] = None
-    scope_summary: Optional[str] = None
-    evaluation_criteria: Optional[str] = None
-    submission_instructions: Optional[str] = None
-    verification_status: Optional[VerificationStatus] = None
+    executive_summary: str | None = None
+    scope_summary: str | None = None
+    evaluation_criteria: str | None = None
+    submission_instructions: str | None = None
+    verification_status: VerificationStatus | None = None
 
 
 class RiskCreateRequest(BaseModel):
@@ -99,18 +99,18 @@ class RiskCreateRequest(BaseModel):
     description: str = ""
     severity: str = Field(default="MEDIUM", max_length=20)
     likelihood: str = Field(default="MEDIUM", max_length=20)
-    source_document_id: Optional[UUID] = None
-    source_page_number: Optional[int] = Field(default=None, ge=1)
+    source_document_id: UUID | None = None
+    source_page_number: int | None = Field(default=None, ge=1)
     mitigation_plan: str = ""
 
 
 class RiskUpdateRequest(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    severity: Optional[str] = None
-    likelihood: Optional[str] = None
-    mitigation_plan: Optional[str] = None
-    verification_status: Optional[VerificationStatus] = None
+    title: str | None = None
+    description: str | None = None
+    severity: str | None = None
+    likelihood: str | None = None
+    mitigation_plan: str | None = None
+    verification_status: VerificationStatus | None = None
 
 
 class RiskResponse(BaseModel):
@@ -121,11 +121,11 @@ class RiskResponse(BaseModel):
     description: str
     severity: str
     likelihood: str
-    source_document_id: Optional[UUID]
-    source_page_number: Optional[int]
+    source_document_id: UUID | None
+    source_page_number: int | None
     mitigation_plan: str
     verification_status: str
-    verified_by: Optional[UUID]
+    verified_by: UUID | None
 
 
 class BidScoreInputSchema(BaseModel):
@@ -135,7 +135,7 @@ class BidScoreInputSchema(BaseModel):
 
 
 class BidAssessmentUpsertRequest(BaseModel):
-    scores: List[BidScoreInputSchema]
+    scores: list[BidScoreInputSchema]
 
 
 class BidDecisionRequest(BaseModel):
@@ -162,6 +162,6 @@ class BidAssessmentResponse(BaseModel):
     recommendation: str
     decision: str
     exception_justification: str
-    decided_by: Optional[UUID]
-    decided_at: Optional[datetime]
-    score_items: List[BidScoreItemResponse]
+    decided_by: UUID | None
+    decided_at: datetime | None
+    score_items: list[BidScoreItemResponse]

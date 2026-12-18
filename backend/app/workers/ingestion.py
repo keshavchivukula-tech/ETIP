@@ -3,7 +3,6 @@
 import asyncio
 import logging
 import uuid
-from typing import List
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -47,7 +46,7 @@ async def _process_tender_document_async(doc_id_str: str) -> dict:
 
             # Replace old blocks idempotently on reprocess
             await db.execute(delete(DocumentBlock).where(DocumentBlock.document_id == doc.id))
-            block_rows: List[DocumentBlock] = []
+            block_rows: list[DocumentBlock] = []
             for blk in parsed.blocks:
                 row = DocumentBlock(
                     document_id=doc.id,
@@ -65,7 +64,9 @@ async def _process_tender_document_async(doc_id_str: str) -> dict:
             # Index chunks in Qdrant if an embedding provider is reachable
             chunks = chunk_blocks(parsed.blocks)
             if chunks:
-                embedder, embed_model = await KnowledgeService(db, settings)._resolve_embedding_provider()
+                embedder, embed_model = await KnowledgeService(
+                    db, settings
+                )._resolve_embedding_provider()
                 if embedder is not None:
                     try:
                         vectors = await embedder.embed_texts([c.text for c in chunks], embed_model)
@@ -88,11 +89,13 @@ async def _process_tender_document_async(doc_id_str: str) -> dict:
                                     "text": chunk.text,
                                 },
                             )
-                            for chunk, vec in zip(chunks, vectors)
+                            for chunk, vec in zip(chunks, vectors, strict=True)
                         ]
                         await qdrant.upsert(TENDER_COLLECTION, points)
                     except Exception as vec_exc:
-                        logger.warning("Vector indexing skipped/deferred for %s: %s", doc.id, vec_exc)
+                        logger.warning(
+                            "Vector indexing skipped/deferred for %s: %s", doc.id, vec_exc
+                        )
 
             doc.parse_status = "COMPLETED"
             doc.page_count = parsed.page_count
@@ -145,7 +148,9 @@ async def _index_knowledge_file_async(file_id_str: str) -> dict:
             chunks = chunk_blocks(parsed.blocks)
 
             if chunks:
-                embedder, embed_model = await KnowledgeService(db, settings)._resolve_embedding_provider()
+                embedder, embed_model = await KnowledgeService(
+                    db, settings
+                )._resolve_embedding_provider()
                 if embedder is not None:
                     vectors = await embedder.embed_texts([c.text for c in chunks], embed_model)
                     qdrant = QdrantVectorStore(settings.QDRANT_URL, settings.QDRANT_API_KEY)
@@ -168,7 +173,7 @@ async def _index_knowledge_file_async(file_id_str: str) -> dict:
                                 "text": chunk.text,
                             },
                         )
-                        for chunk, vec in zip(chunks, vectors)
+                        for chunk, vec in zip(chunks, vectors, strict=True)
                     ]
                     await qdrant.upsert(KNOWLEDGE_COLLECTION, points)
 

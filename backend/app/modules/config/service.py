@@ -1,6 +1,6 @@
 """Service layer for Module 17: AI Providers, Routing, and System Configurations."""
 
-from typing import Any, Dict, List
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -97,13 +97,17 @@ class ConfigService:
             is_local=row.is_local,
         )
 
-    async def list_providers(self) -> List[AIProviderResponse]:
-        rows = list((await self._db.execute(select(AIProvider).order_by(AIProvider.name))).scalars().all())
+    async def list_providers(self) -> list[AIProviderResponse]:
+        rows = list(
+            (await self._db.execute(select(AIProvider).order_by(AIProvider.name))).scalars().all()
+        )
         return [self._to_provider_response(r) for r in rows]
 
     async def create_provider(self, payload: AIProviderCreateRequest) -> AIProviderResponse:
         existing = (
-            await self._db.execute(select(AIProvider).where(AIProvider.name == payload.name.strip()))
+            await self._db.execute(
+                select(AIProvider).where(AIProvider.name == payload.name.strip())
+            )
         ).scalar_one_or_none()
         if existing:
             raise ConflictError(f"AI provider '{payload.name}' already exists.")
@@ -167,24 +171,36 @@ class ConfigService:
         except Exception as exc:
             return AIProviderTestResponse(ok=False, provider_name=row.name, error=str(exc))
 
-    async def list_routes(self) -> List[AITaskRoute]:
-        return list((await self._db.execute(select(AITaskRoute).order_by(AITaskRoute.task_type))).scalars().all())
+    async def list_routes(self) -> list[AITaskRoute]:
+        return list(
+            (await self._db.execute(select(AITaskRoute).order_by(AITaskRoute.task_type)))
+            .scalars()
+            .all()
+        )
 
-    async def upsert_route(self, task_type: TaskType, payload: AITaskRouteUpdateRequest) -> AITaskRoute:
+    async def upsert_route(
+        self, task_type: TaskType, payload: AITaskRouteUpdateRequest
+    ) -> AITaskRoute:
         primary = (
-            await self._db.execute(select(AIProvider).where(AIProvider.id == payload.primary_provider_id))
+            await self._db.execute(
+                select(AIProvider).where(AIProvider.id == payload.primary_provider_id)
+            )
         ).scalar_one_or_none()
         if not primary:
             raise ValidationError("Primary AI provider does not exist.")
         if payload.fallback_provider_id:
             fallback = (
-                await self._db.execute(select(AIProvider).where(AIProvider.id == payload.fallback_provider_id))
+                await self._db.execute(
+                    select(AIProvider).where(AIProvider.id == payload.fallback_provider_id)
+                )
             ).scalar_one_or_none()
             if not fallback:
                 raise ValidationError("Fallback AI provider does not exist.")
 
         route = (
-            await self._db.execute(select(AITaskRoute).where(AITaskRoute.task_type == task_type.value))
+            await self._db.execute(
+                select(AITaskRoute).where(AITaskRoute.task_type == task_type.value)
+            )
         ).scalar_one_or_none()
         if route is None:
             route = AITaskRoute(
@@ -210,7 +226,9 @@ class ConfigService:
 
     async def get_scoring_weights(self) -> ScoringWeightsConfig:
         row = (
-            await self._db.execute(select(SystemConfig).where(SystemConfig.key == SCORING_WEIGHTS_KEY))
+            await self._db.execute(
+                select(SystemConfig).where(SystemConfig.key == SCORING_WEIGHTS_KEY)
+            )
         ).scalar_one_or_none()
         if not row:
             return DEFAULT_SCORING_WEIGHTS
@@ -226,13 +244,17 @@ class ConfigService:
 
     async def get_commercial_settings(self) -> CommercialSettingsConfig:
         row = (
-            await self._db.execute(select(SystemConfig).where(SystemConfig.key == COMMERCIAL_SETTINGS_KEY))
+            await self._db.execute(
+                select(SystemConfig).where(SystemConfig.key == COMMERCIAL_SETTINGS_KEY)
+            )
         ).scalar_one_or_none()
         if not row:
             return DEFAULT_COMMERCIAL_SETTINGS
         return CommercialSettingsConfig.model_validate(row.value_json)
 
-    async def set_commercial_settings(self, config: CommercialSettingsConfig) -> CommercialSettingsConfig:
+    async def set_commercial_settings(
+        self, config: CommercialSettingsConfig
+    ) -> CommercialSettingsConfig:
         await self._upsert_system_config(
             key=COMMERCIAL_SETTINGS_KEY,
             value_json=config.model_dump(),
@@ -241,13 +263,15 @@ class ConfigService:
         return config
 
     async def _upsert_system_config(
-        self, *, key: str, value_json: Dict[str, Any], description: str
+        self, *, key: str, value_json: dict[str, Any], description: str
     ) -> SystemConfig:
         row = (
             await self._db.execute(select(SystemConfig).where(SystemConfig.key == key))
         ).scalar_one_or_none()
         if row is None:
-            row = SystemConfig(key=key, value_json=value_json, description=description, is_secret=False)
+            row = SystemConfig(
+                key=key, value_json=value_json, description=description, is_secret=False
+            )
             self._db.add(row)
         else:
             row.value_json = value_json

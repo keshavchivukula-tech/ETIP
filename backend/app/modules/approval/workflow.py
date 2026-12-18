@@ -1,8 +1,8 @@
 """Pure-Python multi-role approval stage workflow and prerequisite gate rules."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, Iterable, List
 
 from app.core.exceptions import AuthorizationError, PolicyViolationError, ValidationError
 
@@ -21,14 +21,14 @@ class ApprovalStatus(str, Enum):
     REJECTED = "REJECTED"
 
 
-STAGE_REQUIRED_ROLES: Dict[ApprovalStage, str] = {
+STAGE_REQUIRED_ROLES: dict[ApprovalStage, str] = {
     ApprovalStage.TECHNICAL: "TECH_REVIEWER",
     ApprovalStage.DELIVERY: "DELIVERY_PM",
     ApprovalStage.COMMERCIAL: "COMMERCIAL_REVIEWER",
     ApprovalStage.MANAGEMENT_FINAL: "MGMT_APPROVER",
 }
 
-PREREQUISITE_STAGES: List[ApprovalStage] = [
+PREREQUISITE_STAGES: list[ApprovalStage] = [
     ApprovalStage.TECHNICAL,
     ApprovalStage.DELIVERY,
     ApprovalStage.COMMERCIAL,

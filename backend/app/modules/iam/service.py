@@ -1,7 +1,6 @@
 """Business service for Module 16: Auth, User CRUD, and Role Assignment."""
 
-from datetime import datetime, timezone
-from typing import List
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -14,9 +13,9 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.modules.iam.models import Role, User, UserRole
-from app.modules.iam.rbac import ROLE_DEFINITIONS, RoleCode
+from app.modules.iam.rbac import ROLE_DEFINITIONS
 from app.modules.iam.schemas import UserCreateRequest, UserUpdateRequest
-from app.ports.auth import AuthProvider, AuthenticatedUser, TokenPair
+from app.ports.auth import AuthenticatedUser, AuthProvider, TokenPair
 
 
 class IAMService:
@@ -34,7 +33,7 @@ class IAMService:
         if not user.is_active:
             raise AuthenticationError("User account is deactivated. Contact an Administrator.")
 
-        user.last_login_at = datetime.now(timezone.utc)
+        user.last_login_at = datetime.now(UTC)
         await self._db.flush()
 
         tokens = self._auth.issue_tokens(
@@ -71,7 +70,7 @@ class IAMService:
             raise ResourceNotFoundError("User", user_id)
         return user
 
-    async def list_users(self) -> List[User]:
+    async def list_users(self) -> list[User]:
         stmt = select(User).order_by(User.created_at.desc())
         return list((await self._db.execute(stmt)).scalars().all())
 
@@ -118,12 +117,10 @@ class IAMService:
         await self._db.refresh(user)
         return user
 
-    async def ensure_roles_seeded(self) -> List[Role]:
+    async def ensure_roles_seeded(self) -> list[Role]:
         """Idempotently ensure all 6 system roles exist in PostgreSQL."""
-        existing = {
-            r.code: r for r in (await self._db.execute(select(Role))).scalars().all()
-        }
-        created: List[Role] = []
+        existing = {r.code: r for r in (await self._db.execute(select(Role))).scalars().all()}
+        created: list[Role] = []
         for code, description in ROLE_DEFINITIONS.items():
             if code.value not in existing:
                 role = Role(
@@ -136,10 +133,12 @@ class IAMService:
         await self._db.flush()
         return list((await self._db.execute(select(Role).order_by(Role.code))).scalars().all())
 
-    async def _fetch_roles_by_codes(self, codes: List[str]) -> List[Role]:
+    async def _fetch_roles_by_codes(self, codes: list[str]) -> list[Role]:
         unique_codes = list(dict.fromkeys(codes))
         roles = list(
-            (await self._db.execute(select(Role).where(Role.code.in_(unique_codes)))).scalars().all()
+            (await self._db.execute(select(Role).where(Role.code.in_(unique_codes))))
+            .scalars()
+            .all()
         )
         if len(roles) != len(unique_codes):
             found = {r.code for r in roles}

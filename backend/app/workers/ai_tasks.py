@@ -3,7 +3,7 @@
 import asyncio
 import json
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -42,7 +42,9 @@ async def _resolve_route(
 
     if route_row:
         primary_row = (
-            await db.execute(select(AIProvider).where(AIProvider.id == route_row.primary_provider_id))
+            await db.execute(
+                select(AIProvider).where(AIProvider.id == route_row.primary_provider_id)
+            )
         ).scalar_one_or_none()
         if primary_row and primary_row.is_active:
             fallback_adapter = None
@@ -81,7 +83,7 @@ async def _resolve_route(
     )
 
 
-def _safe_parse_json(raw_text: str) -> Dict[str, Any]:
+def _safe_parse_json(raw_text: str) -> dict[str, Any]:
     cleaned = raw_text.strip()
     if cleaned.startswith("```"):
         lines = cleaned.splitlines()
@@ -106,7 +108,9 @@ async def _extract_requirements_async(tender_id_str: str, user_id_str: str) -> d
         docs = {
             d.id: d
             for d in (
-                await db.execute(select(TenderDocument).where(TenderDocument.tender_id == tender_id))
+                await db.execute(
+                    select(TenderDocument).where(TenderDocument.tender_id == tender_id)
+                )
             )
             .scalars()
             .all()
@@ -126,8 +130,8 @@ async def _extract_requirements_async(tender_id_str: str, user_id_str: str) -> d
             return {"status": "NO_BLOCKS", "extracted": 0}
 
         # Group blocks into batches (~4500 chars) preserving document_id & page_number
-        batches: List[List[DocumentBlock]] = []
-        current_batch: List[DocumentBlock] = []
+        batches: list[list[DocumentBlock]] = []
+        current_batch: list[DocumentBlock] = []
         char_count = 0
         for blk in blocks:
             if current_batch and (
@@ -166,8 +170,7 @@ async def _extract_requirements_async(tender_id_str: str, user_id_str: str) -> d
             doc = docs.get(batch[0].document_id)
             doc_name = doc.filename if doc else "tender.pdf"
             wrapped_parts = [
-                wrap_untrusted_document_text(b.content_text, doc_name, b.page_number)
-                for b in batch
+                wrap_untrusted_document_text(b.content_text, doc_name, b.page_number) for b in batch
             ]
             user_prompt = "Extract all requirements from:\n\n" + "\n\n".join(wrapped_parts)
             try:
@@ -366,7 +369,7 @@ async def _run_capability_matching_async(tender_id_str: str, user_id_str: str) -
             allowed_chunks = {str(h.chunk_id) for h in search_res.hits if h.chunk_id}
 
             if not search_res.hits:
-                # Zero evidence in Knowledge Repo: record explicit MISSING_EVIDENCE without hallucinating
+                # No evidence in Knowledge Repo: emit MISSING_EVIDENCE explicitly
                 grounded = validate_capability_match_output(
                     proposed_match_level="MISSING_EVIDENCE",
                     proposed_knowledge_item_ids=[],
@@ -378,25 +381,27 @@ async def _run_capability_matching_async(tender_id_str: str, user_id_str: str) -
                 )
             else:
                 evidence_ctx = "\n".join(
-                    f"- item_id={h.knowledge_item_id}, chunk_id={h.chunk_id}, title={h.title}: {h.excerpt}"
+                    f"- item_id={h.knowledge_item_id}, chunk_id={h.chunk_id}, "
+                    f"title={h.title}: {h.excerpt}"
                     for h in search_res.hits
                 )
                 system_prompt = (
-                    "Evaluate capability fit strictly from the provided Espirit Knowledge Repository "
-                    "items. NEVER invent certifications, clients, or experience. Return JSON: "
-                    '{"match_level":"FULL|PARTIAL|MISSING_EVIDENCE|CLARIFICATION_REQUIRED",'
-                    '"cited_knowledge_item_ids":["..."],"cited_chunk_ids":["..."],'
-                    '"rationale":"...","gap_description":"..."}.'
+                    "Evaluate capability fit strictly from the provided Espirit Knowledge "
+                    "Repository items. NEVER invent certifications, clients, or experience. "
+                    'Return JSON: {"match_level":"FULL|PARTIAL|MISSING_EVIDENCE|'
+                    'CLARIFICATION_REQUIRED","cited_knowledge_item_ids":["..."],'
+                    '"cited_chunk_ids":["..."],"rationale":"...","gap_description":"..."}.'
+                )
+                user_content = (
+                    f"Requirement {req.req_code}: {req.title}\n"
+                    f"{req.description}\n\nEvidence:\n{evidence_ctx}"
                 )
                 resp = await gateway.execute(
                     route=route,
                     ai_policy=ai_policy,
                     messages=[
                         LLMMessage(role="system", content=system_prompt),
-                        LLMMessage(
-                            role="user",
-                            content=f"Requirement {req.req_code}: {req.title}\n{req.description}\n\nEvidence:\n{evidence_ctx}",
-                        ),
+                        LLMMessage(role="user", content=user_content),
                     ],
                     json_schema={"type": "object"},
                 )
@@ -428,7 +433,7 @@ async def _run_capability_matching_async(tender_id_str: str, user_id_str: str) -
                     select(CapabilityMatch).where(CapabilityMatch.requirement_id == req.id)
                 )
             ).scalar_one_or_none()
-            primary_uuid: Optional[UUID] = (
+            primary_uuid: UUID | None = (
                 UUID(grounded.primary_knowledge_item_id)
                 if grounded.primary_knowledge_item_id
                 else None
@@ -513,17 +518,17 @@ async def _draft_proposal_section_async(
             KnowledgeSearchRequest(query=f"{tender.title} {sec.section_title}", limit=6)
         )
         allowed_kr_ids = {str(h.knowledge_item_id) for h in kr_res.hits}
-        evidence_lines = "\n".join(
-            f"- [KR:{h.knowledge_item_id}] {h.title}: {h.excerpt}" for h in kr_res.hits
-        ) or "No matching Knowledge Repository items available."
-        req_lines = "\n".join(
-            f"- [REQ:{r.req_code}] ({r.category}): {r.title}" for r in reqs[:25]
+        evidence_lines = (
+            "\n".join(f"- [KR:{h.knowledge_item_id}] {h.title}: {h.excerpt}" for h in kr_res.hits)
+            or "No matching Knowledge Repository items available."
         )
+        req_lines = "\n".join(f"- [REQ:{r.req_code}] ({r.category}): {r.title}" for r in reqs[:25])
 
         system_prompt = (
-            "You are drafting an enterprise technical proposal section for Espirit Technologies Pvt. Ltd. "
-            "Use ONLY verified Espirit evidence below. NEVER invent clients, certifications, or experience. "
-            "Cite every factual claim inline as [KR:<id>]. If evidence is absent, state '[CLARIFICATION_REQUIRED]'."
+            "You are drafting an enterprise technical proposal section for Espirit Technologies "
+            "Pvt. Ltd. Use ONLY verified Espirit evidence below. NEVER invent clients, "
+            "certifications, or experience. Cite every factual claim inline as [KR:<id>]. "
+            "If evidence is absent, state '[CLARIFICATION_REQUIRED]'."
         )
         user_prompt = (
             f"Tender: {tender.tender_code} - {tender.title}\n"
