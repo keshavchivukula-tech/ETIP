@@ -17,10 +17,22 @@ from app.modules.analysis.models import (  # noqa: F401
     TenderRisk,
 )
 from app.modules.audit.models import AIUsageLog, AuditLog  # noqa: F401
+from app.modules.commercial.models import (  # noqa: F401
+    CommercialLineItem,
+    CommercialSnapshot,
+    RateCard,
+    RateCardItem,
+    WBSEffortItem,
+)
 from app.modules.config.models import AIProvider, AITaskRoute, SystemConfig  # noqa: F401
 from app.modules.iam.models import Role, User, UserRole  # noqa: F401
 from app.modules.knowledge.models import KnowledgeFile, KnowledgeItem, ResourceProfile  # noqa: F401
 from app.modules.matching.models import CapabilityMatch  # noqa: F401
+from app.modules.proposal.models import (  # noqa: F401
+    ComplianceItem,
+    ProposalSection,
+    ProposalVersion,
+)
 from app.modules.tenders.models import DocumentBlock, Tender, TenderDocument  # noqa: F401
 
 config = context.config

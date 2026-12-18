@@ -62,6 +62,12 @@ export const Layout: React.FC = () => {
             <FolderKanban className="h-4 w-4" />
             Knowledge Repository
           </NavLink>
+          {(hasRole("ADMIN") || hasRole("COMMERCIAL_REVIEWER") || hasRole("MGMT_APPROVER")) && (
+            <NavLink to="/rate-cards" className={navLinkClass}>
+              <ShieldCheck className="h-4 w-4" />
+              Rate Cards (Restricted)
+            </NavLink>
+          )}
 
           {(hasRole("ADMIN") || hasRole("MGMT_APPROVER")) && (
             <>

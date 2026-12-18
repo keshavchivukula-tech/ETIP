@@ -6,7 +6,10 @@ import { ApiClientError, apiRequest } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { BidNoBidTab } from "../components/tender/BidNoBidTab";
 import { CapabilityMatchTab } from "../components/tender/CapabilityMatchTab";
+import { CommercialsTab } from "../components/tender/CommercialsTab";
+import { ComplianceMatrixTab } from "../components/tender/ComplianceMatrixTab";
 import { RequirementsRisksTab } from "../components/tender/RequirementsRisksTab";
+import { TechnicalProposalTab } from "../components/tender/TechnicalProposalTab";
 
 interface TenderDoc {
   id: string;
@@ -37,7 +40,7 @@ interface PageResponse {
   image_base64: string | null;
 }
 
-type WorkspaceTab = "DOCS" | "REQS" | "MATCH" | "BID_GATE";
+type WorkspaceTab = "DOCS" | "REQS" | "MATCH" | "BID_GATE" | "COMPLIANCE" | "PROPOSAL" | "COMMERCIALS";
 
 export const TenderDetailPage: React.FC = () => {
   const { tenderId } = useParams<{ tenderId: string }>();
@@ -159,6 +162,9 @@ export const TenderDetailPage: React.FC = () => {
             ["REQS", "Requirements & Risks (Mod 5–6)"],
             ["MATCH", "Capability Match (Mod 8)"],
             ["BID_GATE", "Bid / No-Bid Gate (Mod 9)"],
+            ["COMPLIANCE", "Compliance Matrix (Mod 10)"],
+            ["PROPOSAL", "Technical Proposal (Mod 11)"],
+            ["COMMERCIALS", "Effort & Commercials (Mod 12)"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -310,6 +316,9 @@ export const TenderDetailPage: React.FC = () => {
       {tab === "REQS" && tenderId && <RequirementsRisksTab tenderId={tenderId} />}
       {tab === "MATCH" && tenderId && <CapabilityMatchTab tenderId={tenderId} />}
       {tab === "BID_GATE" && tenderId && <BidNoBidTab tenderId={tenderId} />}
+      {tab === "COMPLIANCE" && tenderId && <ComplianceMatrixTab tenderId={tenderId} />}
+      {tab === "PROPOSAL" && tenderId && <TechnicalProposalTab tenderId={tenderId} />}
+      {tab === "COMMERCIALS" && tenderId && <CommercialsTab tenderId={tenderId} />}
     </div>
   );
 };
