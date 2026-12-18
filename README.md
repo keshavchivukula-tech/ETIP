@@ -2,7 +2,7 @@
 
 Internal AI-assisted tender analysis, capability matching, compliance, and proposal preparation platform for **Espirit Technologies Pvt. Ltd.**
 
-> **Phase Status:** Phase 1 (Specifications) complete under [`docs/`](./docs/README.md). Phase 2 (Wave 1: Core Scaffold, Module 16 IAM/RBAC, Module 18 Audit & AI Telemetry, Module 17 AI Provider & System Config) implemented.
+> **Phase Status:** All Phase 1 specifications ([`docs/`](./docs/README.md)) and all 18 core modules across Waves 1–5 (Phases 2–6) are implemented.
 
 ---
 

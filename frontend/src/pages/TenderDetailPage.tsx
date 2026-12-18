@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronLeft, ChevronRight, Upload } from "lucide-react";
 import { ApiClientError, apiRequest } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { ApprovalsTab } from "../components/tender/ApprovalsTab";
 import { BidNoBidTab } from "../components/tender/BidNoBidTab";
 import { CapabilityMatchTab } from "../components/tender/CapabilityMatchTab";
 import { CommercialsTab } from "../components/tender/CommercialsTab";
 import { ComplianceMatrixTab } from "../components/tender/ComplianceMatrixTab";
 import { RequirementsRisksTab } from "../components/tender/RequirementsRisksTab";
+import { SubmissionPackageTab } from "../components/tender/SubmissionPackageTab";
 import { TechnicalProposalTab } from "../components/tender/TechnicalProposalTab";
 
 interface TenderDoc {
@@ -40,7 +42,16 @@ interface PageResponse {
   image_base64: string | null;
 }
 
-type WorkspaceTab = "DOCS" | "REQS" | "MATCH" | "BID_GATE" | "COMPLIANCE" | "PROPOSAL" | "COMMERCIALS";
+type WorkspaceTab =
+  | "DOCS"
+  | "REQS"
+  | "MATCH"
+  | "BID_GATE"
+  | "COMPLIANCE"
+  | "PROPOSAL"
+  | "COMMERCIALS"
+  | "APPROVALS"
+  | "SUBMISSION";
 
 export const TenderDetailPage: React.FC = () => {
   const { tenderId } = useParams<{ tenderId: string }>();
@@ -165,6 +176,8 @@ export const TenderDetailPage: React.FC = () => {
             ["COMPLIANCE", "Compliance Matrix (Mod 10)"],
             ["PROPOSAL", "Technical Proposal (Mod 11)"],
             ["COMMERCIALS", "Effort & Commercials (Mod 12)"],
+            ["APPROVALS", "Review & Approvals (Mod 13)"],
+            ["SUBMISSION", "Submission Package (Mod 14)"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -319,6 +332,8 @@ export const TenderDetailPage: React.FC = () => {
       {tab === "COMPLIANCE" && tenderId && <ComplianceMatrixTab tenderId={tenderId} />}
       {tab === "PROPOSAL" && tenderId && <TechnicalProposalTab tenderId={tenderId} />}
       {tab === "COMMERCIALS" && tenderId && <CommercialsTab tenderId={tenderId} />}
+      {tab === "APPROVALS" && tenderId && <ApprovalsTab tenderId={tenderId} />}
+      {tab === "SUBMISSION" && tenderId && <SubmissionPackageTab tenderId={tenderId} />}
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { DashboardPage } from "./pages/DashboardPage";
+import { HistoryReportsPage } from "./pages/HistoryReportsPage";
 import { KnowledgeRepoPage } from "./pages/KnowledgeRepoPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RateCardsPage } from "./pages/RateCardsPage";
@@ -42,6 +43,14 @@ export const App: React.FC = () => {
               <Route path="tenders" element={<TendersPage />} />
               <Route path="tenders/:tenderId" element={<TenderDetailPage />} />
               <Route path="knowledge" element={<KnowledgeRepoPage />} />
+              <Route
+                path="reports"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN", "TENDER_MANAGER", "MGMT_APPROVER"]}>
+                    <HistoryReportsPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="rate-cards"
                 element={
